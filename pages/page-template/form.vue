@@ -77,7 +77,6 @@ function selectImage(event: Event) {
     <UiSectionHeader title="Create voucher" title-class="text-h4" description="Complete the form below to create a promotion." class="mb-6">
       <template #actions><div class="d-flex flex-wrap align-center gap-3"><TemplatePrompt template="form" /><VBtn variant="outlined" @click="discardDialog = true">Discard</VBtn><VBtn color="primary" prepend-icon="ri-check-line" @click="save">Save</VBtn></div></template>
     </UiSectionHeader>
-    <VAlert type="info" variant="tonal" class="mb-6">Demo template: changes are kept only during this page session.</VAlert>
     <VForm ref="formRef" :validate-on="submitted ? 'input' : 'submit'" @submit.prevent="save">
       <VRow>
         <VCol cols="12" md="8" class="d-flex flex-column gap-6">
@@ -98,7 +97,7 @@ function selectImage(event: Event) {
         <VCol cols="12" md="4"><VCard variant="outlined" class="form-card bg-surface pa-6"><div class="form-card-title"><VAvatar color="primary" variant="tonal" rounded size="32"><VIcon icon="ri-settings-3-line" size="20" /></VAvatar><h2 class="text-h5">Settings</h2></div><div class="switch-box mb-6"><VSwitch v-model="form.active" label="Active" color="primary" hide-details /></div><p class="text-body-1 mb-3">Promotion image</p><input ref="fileInput" type="file" accept="image/jpeg,image/png" class="visually-hidden" aria-label="Promotion image" @change="selectImage"><button type="button" class="image-picker" @click="fileInput?.click()"><img v-if="imagePreview" :src="imagePreview" alt="Selected promotion image"><template v-else><VIcon icon="ri-add-line" size="24" /><span>Upload image</span></template></button><p class="text-body-2 text-medium-emphasis mt-3 mb-0">Upload JPG or PNG, recommended ratio 2:1, maximum 500 KB.</p><p v-if="imageError" class="text-body-2 text-error mt-2 mb-0" role="alert">{{ imageError }}</p><VBtn v-if="imagePreview" variant="text" class="mt-2" @click="imagePreview = ''; imageError = ''">Remove image</VBtn></VCard></VCol>
       </VRow>
     </VForm>
-    <VDialog v-model="discardDialog" max-width="440"><VCard class="pa-4"><VCardTitle>Discard changes?</VCardTitle><VCardText>Restore the last saved version of this demo form?</VCardText><VCardActions><VSpacer /><VBtn variant="text" @click="discardDialog = false">Cancel</VBtn><VBtn color="primary" @click="discard">Discard changes</VBtn></VCardActions></VCard></VDialog>
+    <VDialog v-model="discardDialog" aria-labelledby="discard-form-title"><VCard><DialogCloseBtn @click="discardDialog = false" /><VCardTitle id="discard-form-title">Discard changes?</VCardTitle><VCardText>Restore the last saved version of this demo form?</VCardText><VCardActions><VBtn color="secondary" variant="outlined" @click="discardDialog = false">Cancel</VBtn><VBtn color="primary" @click="discard">Discard changes</VBtn></VCardActions></VCard></VDialog>
     <VSnackbar v-model="snackbar">{{ feedback }}</VSnackbar>
   </section>
 </template>

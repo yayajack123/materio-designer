@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <IconBtn class="v-dialog-close-btn">
+  <IconBtn class="v-dialog-close-btn" aria-label="Close dialog">
     <VIcon
       :icon="props.icon"
       :size="props.iconSize"

@@ -29,6 +29,14 @@ export default {
   VMenu: {
     offset: '2px',
   },
+  VDialog: {
+    maxWidth: 500,
+    VCardActions: {
+      VBtn: {
+        variant: 'flat',
+      },
+    },
+  },
   VPagination: {
     density: 'comfortable',
     showFirstLastPage: true,

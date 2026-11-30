@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import CodeHighlight from '@/components/ui/CodeHighlight.vue'
+import DocPageLayout from '@/components/design-system/DocPageLayout.vue'
+import DocSection from '@/components/design-system/DocSection.vue'
+import { findComponentContract, type ComponentContract } from '@/data/componentContracts'
+
 interface ApiItem {
   name: string
   type: string
   description: string
 }
 
-const exampleTab = ref('preview')
-
-defineProps<{
+const props = defineProps<{
   title: string
   description: string
   componentName: string
@@ -17,30 +19,43 @@ defineProps<{
   usage: string
   api: ApiItem[]
   accessibility: string[]
+  examplesTitle?: string
+  examplesDescription?: string
+  contract?: ComponentContract
 }>()
 
+const slots = useSlots()
+const exampleTab = ref('preview')
+const resolvedContract = computed(() => props.contract ?? findComponentContract(props.componentName))
+
+const sections = computed(() => [
+  { id: 'preview', title: 'Preview' },
+  ...(slots.examples ? [{ id: 'examples', title: props.examplesTitle || 'Examples' }] : []),
+  { id: 'variants', title: 'Variants' },
+  { id: 'states', title: 'States' },
+  { id: 'api', title: 'API reference' },
+  ...(resolvedContract.value ? [{ id: 'contract', title: 'Component contract' }] : []),
+  { id: 'accessibility', title: 'Accessibility' },
+])
 </script>
 
 <template>
-  <article class="doc-page bg-surface border rounded pa-6 pa-md-10">
-    <header class="pb-8">
-      <h1 class="text-h4 mb-2">{{ title }}</h1>
-      <p class="text-body-1 text-medium-emphasis mb-4">{{ description }}</p>
+  <DocPageLayout :title="title" :description="description" :sections="sections">
+    <template #meta>
       <div class="d-flex flex-wrap gap-2" aria-label="Components">
         <VChip v-for="name in componentName.split(' / ')" :key="name" size="small" color="secondary" variant="tonal">
           <code>{{ name }}</code>
         </VChip>
       </div>
-    </header>
-    <section class="doc-section">
-      <h2 class="text-h5 mb-2">Preview</h2>
-      <p class="text-body-2 text-medium-emphasis mb-6">Try the component or view its usage example.</p>
-      <div class="border rounded">
+    </template>
+
+    <DocSection id="preview" title="Preview" description="Try the component or view its usage example.">
+      <div class="border rounded-lg">
         <VTabs v-model="exampleTab" class="v-tabs-bordered px-4" aria-label="Component example">
           <VTab id="doc-example-preview-tab" value="preview" aria-controls="doc-example-preview-panel">Preview</VTab>
           <VTab id="doc-example-code-tab" value="code" aria-controls="doc-example-code-panel">Code</VTab>
         </VTabs>
-        <div id="doc-example-preview-panel" v-show="exampleTab === 'preview'" role="tabpanel" aria-labelledby="doc-example-preview-tab" class="pa-6">
+        <div id="doc-example-preview-panel" v-show="exampleTab === 'preview'" role="tabpanel" aria-labelledby="doc-example-preview-tab" class="pa-6 pa-md-10">
           <slot name="preview" />
         </div>
         <div id="doc-example-code-panel" v-show="exampleTab === 'code'" role="tabpanel" aria-labelledby="doc-example-code-tab" class="pa-6">
@@ -48,19 +63,22 @@ defineProps<{
           <CodeHighlight :code="usage" language="vue" />
         </div>
       </div>
-    </section>
-    <section class="doc-section">
-      <h2 class="text-h5 mb-4">Variants</h2>
+    </DocSection>
+
+    <DocSection v-if="$slots.examples" id="examples" :title="examplesTitle || 'Examples'" :description="examplesDescription">
+      <slot name="examples" />
+    </DocSection>
+
+    <DocSection id="variants" title="Variants">
       <slot name="variants" />
-    </section>
-    <section class="doc-section">
-      <h2 class="text-h5 mb-4">States</h2>
+    </DocSection>
+
+    <DocSection id="states" title="States">
       <slot name="states" />
-    </section>
-    <section class="doc-section">
-      <h2 class="text-h5 mb-2">API</h2>
-      <p class="text-body-2 text-medium-emphasis mb-4">Key props, models, events, and slots used in these examples; not the full upstream API.</p>
-      <VTable class="doc-api-table border rounded">
+    </DocSection>
+
+    <DocSection id="api" title="API reference" description="Key props, models, events, and slots used in these examples; not the full upstream API.">
+      <VTable class="doc-api-table border rounded-lg">
         <thead>
           <tr>
             <th scope="col">Name</th>
@@ -76,20 +94,76 @@ defineProps<{
           </tr>
         </tbody>
       </VTable>
-    </section>
-    <section class="doc-section">
-      <h2 class="text-h5 mb-4">Accessibility</h2>
-      <ul class="text-body-2 ps-5">
+    </DocSection>
+
+    <DocSection v-if="resolvedContract" id="contract" title="Component contract" :description="resolvedContract.intent">
+      <div class="d-flex flex-column gap-4">
+        <div class="d-flex flex-wrap align-center gap-2 text-body-2">
+          <span class="text-medium-emphasis">Import:</span>
+          <code>{{ resolvedContract.importPath }}</code>
+          <template v-if="resolvedContract.goldenReference">
+            <span class="text-medium-emphasis ms-2">Golden ref:</span>
+            <code>{{ resolvedContract.goldenReference }}</code>
+          </template>
+        </div>
+
+        <VRow>
+          <VCol cols="12" md="6">
+            <VCard variant="outlined" class="h-100">
+              <VCardText>
+                <p class="text-subtitle-2 text-success mb-3">When to use</p>
+                <ul class="text-body-2 ps-5 mb-0">
+                  <li v-for="rule in resolvedContract.whenToUse" :key="rule" class="mb-2">{{ rule }}</li>
+                </ul>
+              </VCardText>
+            </VCard>
+          </VCol>
+          <VCol cols="12" md="6">
+            <VCard variant="outlined" class="h-100">
+              <VCardText>
+                <p class="text-subtitle-2 text-error mb-3">When NOT to use (Anti-patterns)</p>
+                <ul class="text-body-2 ps-5 mb-0">
+                  <li v-for="rule in resolvedContract.whenNotToUse" :key="rule" class="mb-2">{{ rule }}</li>
+                </ul>
+              </VCardText>
+            </VCard>
+          </VCol>
+        </VRow>
+
+        <VRow>
+          <VCol cols="12" md="6">
+            <VCard variant="outlined" class="h-100">
+              <VCardText>
+                <p class="text-subtitle-2 mb-3">Anatomy &amp; slots</p>
+                <ul class="text-body-2 ps-5 mb-0">
+                  <li v-for="part in resolvedContract.anatomy" :key="part" class="mb-2">{{ part }}</li>
+                </ul>
+              </VCardText>
+            </VCard>
+          </VCol>
+          <VCol cols="12" md="6">
+            <VCard variant="outlined" class="h-100">
+              <VCardText>
+                <p class="text-subtitle-2 mb-3">Allowed variants &amp; constraints</p>
+                <ul class="text-body-2 ps-5 mb-0">
+                  <li v-for="variant in resolvedContract.allowedVariants" :key="variant" class="mb-2">{{ variant }}</li>
+                </ul>
+              </VCardText>
+            </VCard>
+          </VCol>
+        </VRow>
+      </div>
+    </DocSection>
+
+    <DocSection id="accessibility" title="Accessibility">
+      <ul class="text-body-2 ps-5 mb-0">
         <li v-for="guideline in accessibility" :key="guideline" class="mb-2">{{ guideline }}</li>
       </ul>
-    </section>
-  </article>
+    </DocSection>
+  </DocPageLayout>
 </template>
 
 <style scoped>
-.doc-page { min-width: 0; }
-.doc-section { padding-block: 32px; border-block-start: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-.doc-section:last-child { padding-block-end: 0; }
 .doc-api-table :deep(table) { min-width: 600px; }
 .doc-api-table :deep(.v-table__wrapper > table > thead > tr > th),
 .doc-api-table :deep(.v-table__wrapper > table > tbody > tr > th),

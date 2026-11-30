@@ -28,6 +28,8 @@ Konsumen ditentukan dari tag PascalCase/kebab-case dan impor path literal pada s
 
 [CodeHighlight](../components/ui/CodeHighlight.vue) menampilkan source melalui props `code: string` dan `language` (`vue`, `ts`, `js`, `html`, `css`, `json`, `bash`; default `vue`). Shiki mengikuti tema dan perubahan kode; fallback menampilkan teks biasa. Tombol copy memberikan status dan panduan manual saat gagal. Digunakan oleh [BaseComponentDoc](../components/design-system/BaseComponentDoc.vue) pada tab Code.
 
+`BaseComponentDoc` menyediakan slot opsional `examples` dalam section tersendiri setelah Preview/Code dan sebelum Variants. Halaman Table memakainya untuk demo Responsive table; Preview/Code utama tetap khusus Simple table. Demo responsive memiliki tab Preview/Code independen dengan pola border, `VTabs`, padding, dan `CodeHighlight` yang sama dengan preview utama.
+
 ### TemplatePrompt
 
 [TemplatePrompt](../components/ui/TemplatePrompt.vue) menampilkan dan menyalin prompt dari [templatePrompts.ts](../data/templatePrompts.ts). Prop wajib `template` memilih `crud`, `classes`, `detail`, `order`, `dashboard`, `chat`, atau `form`. Prompt menggunakan contoh sebagai referensi struktur dan interaksi, sedangkan konten dan data disesuaikan dengan kebutuhan pengguna. Dialog menyediakan teks yang dapat dipilih manual jika clipboard gagal dan mengembalikan fokus ke tombol pemicu. Dipakai oleh halaman Page & Template.
@@ -37,6 +39,8 @@ Konsumen ditentukan dari tag PascalCase/kebab-case dan impor path literal pada s
 [Source](../components/order/OrderDetail.vue), dipakai oleh [Order template](../pages/page-template/order.vue). Port komposisi domain dari Inwan Taiwan dengan token Materio. Props: `order` (identitas/customer/produk/status/notes/address/shipping/history), `index: number`, dan `total: number`. Events: `back`, `navigate(index)`, dan `update(changes)`; parent memiliki data demo dan persistensi sesi. Tidak memiliki slot publik. Menyediakan progress, editor notes/address/shipping dan aksi status lokal. Produk menggunakan `UiTableView` dengan slot mobile cards sesuai pilihan pengguna. Chat/invoice belum terhubung; kalkulasi demo memakai [orderPayment.ts](../utils/orderPayment.ts).
 
 ### Komponen dasar
+
+`ProductForm` ([source](../components/product/ProductForm.vue)) dipakai halaman tambah dan detail Product management. Props: `product?: DemoProduct`, `existingProducts: DemoProduct[]`; emit `save(product: DemoProduct)` setelah validasi field, SKU unik, harga, dan stok. Draft form terpisah dari state sesi sampai disimpan. Form mengelola tambah/hapus varian dan pemilihan satu main variant; parent memiliki persistensi demo dan navigasi. Tidak memiliki slot publik atau integrasi upload media.
 
 Pilih berdasarkan perilaku yang dibutuhkan, lalu baca kontrak source. Tabel ini melengkapi mapping [design.md](../spec/design.md), tanpa memperkenalkan komponen atau token baru.
 
@@ -152,6 +156,7 @@ Contoh berikut dipasang pada template Vue; state dan callback dimiliki halaman p
 | [LandingFormStepperShowcase](#landingformsteppershowcase) | Showcase landing | [components/design-system/landing/LandingFormStepperShowcase.vue](../components/design-system/landing/LandingFormStepperShowcase.vue) |
 | [CreateCustomizerPanel](#createcustomizerpanel) | Studio create | [components/design-system/create/CreateCustomizerPanel.vue](../components/design-system/create/CreateCustomizerPanel.vue) |
 | [CreateExportDialog](#createexportdialog) | Studio create | [components/design-system/create/CreateExportDialog.vue](../components/design-system/create/CreateExportDialog.vue) |
+| [DesignSystemInspector.client](#designsysteminspectorclient) | Inspector DS | [components/design-system/inspector/DesignSystemInspector.client.vue](../components/design-system/inspector/DesignSystemInspector.client.vue) |
 | [AddAuthenticatorAppDialog](#addauthenticatorappdialog) | Dialog | [components/dialogs/AddAuthenticatorAppDialog.vue](../components/dialogs/AddAuthenticatorAppDialog.vue) |
 | [AddEditAddressDialog](#addeditaddressdialog) | Dialog | [components/dialogs/AddEditAddressDialog.vue](../components/dialogs/AddEditAddressDialog.vue) |
 | [AddEditPermissionDialog](#addeditpermissiondialog) | Dialog | [components/dialogs/AddEditPermissionDialog.vue](../components/dialogs/AddEditPermissionDialog.vue) |
@@ -1446,11 +1451,17 @@ Tidak ada props/event/model/expose eksplisit.
 
 **Konsumen statis:** Tidak ditemukan dalam source aplikasi yang diperiksa.
 
+## DocPageLayout & DocSection
+
+**Kelompok:** Dokumentasi reusable. **Source:** [components/design-system/DocPageLayout.vue](../components/design-system/DocPageLayout.vue), [components/design-system/DocSection.vue](../components/design-system/DocSection.vue).
+
+Kerangka halaman dokumentasi satu panel `surface` berborder (`12px` radius, padding `24px`/`40px`) tanpa card per section, lengkap dengan index `On this page` sticky `200px` pada viewport `>= 1280px` (`IntersectionObserver`, `aria-current="location"`, fokus section, dan dukungan `usePreferredReducedMotion()`). Dipakai bersama oleh Foundation (`Typography`, `Color System`, `Spacing`, `Iconography`) dan `BaseComponentDoc`.
+
 ## BaseComponentDoc
 
 **Kelompok:** Dokumentasi reusable. **Source:** [components/design-system/BaseComponentDoc.vue](../components/design-system/BaseComponentDoc.vue).
 
-Kerangka dokumentasi dengan urutan Overview, Preview, Variants, States, Usage, API, Accessibility. Menggunakan UiSectionHeader, VRow/VCol, dan VCard; kode dibungkus agar tidak menyebabkan overflow mobile. API ditampilkan sebagai definition list. Parent mengelola semua state demo.
+Kerangka dokumentasi komponen berbasis `DocPageLayout` dan `DocSection` dengan urutan Preview, Examples (opsional), Variants, States, API reference, dan Accessibility. Parent mengelola semua state demo.
 
 **Kontrak eksplisit:**
 
@@ -2783,6 +2794,8 @@ Halaman [Iconography](../pages/design-system/iconography.vue) juga memakai UiSec
 
 Kerangka halaman tabel: header, tab, filter, loading skeleton, tampilan alternatif, dan tabel Vuetify.
 
+Opsi `freezeColumn?: 'none' | 'first' | 'last' | 'both'` (default `none`) menahan kolom pertama, terakhir, atau keduanya saat scroll horizontal pada tabel bawaan dengan header satu tingkat. Gunakan lebar kolom yang cukup ringkas agar kolom lain tetap terlihat di mobile; pilih satu kolom jika keduanya terlalu lebar. `mobileCards` tetap berlaku jika dipilih; slot `table-content` menerima `freeze-column` dan menerapkan freeze sendiri. Contoh interaktif: [Table](../pages/components/table.vue).
+
 **Kontrak eksplisit:**
 
 ```ts
@@ -2811,6 +2824,7 @@ withDefaults(defineProps<{
     flat?: boolean;
     showViewToggle?: boolean;
     mobileCards?: boolean;
+    freezeColumn?: 'none' | 'first' | 'last' | 'both';
     back?: any;
 }>(), {
     tabs: () => [],
@@ -2827,6 +2841,7 @@ withDefaults(defineProps<{
     flat: false,
     showViewToggle: false,
     mobileCards: false,
+    freezeColumn: 'none',
 })
 
 defineEmits<{
@@ -3089,3 +3104,17 @@ defineEmits<{
 **Slot publik:** Tidak ada outlet slot eksplisit.
 
 **Konsumen statis:** [pages/create.vue](../pages/create.vue)
+
+## DesignSystemInspector.client
+
+**Kelompok:** Inspector DS. **Source:** [components/design-system/inspector/DesignSystemInspector.client.vue](../components/design-system/inspector/DesignSystemInspector.client.vue).
+
+Toolbar floating global, highlight reticle hover/pin, HUD detail komponen/token, dan panel ringkasan temuan halaman terhadap [design.md](../spec/design.md). Hanya dirender saat `runtimeConfig.public.dsInspector` bernilai `true` (`dev`, `staging`, `preview`, atau `NUXT_PUBLIC_DS_INSPECTOR=true`).
+
+**Kontrak eksplisit:**
+
+Tidak ada props/event/model/expose eksplisit. State dikelola melalui `useDesignSystemInspector()`.
+
+**Slot publik:** Tidak ada outlet slot eksplisit.
+
+**Konsumen statis:** [app.vue](../app.vue)

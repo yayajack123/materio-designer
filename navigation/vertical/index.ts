@@ -1,11 +1,14 @@
 import type { VerticalNavItems } from '@layouts/types'
 
-export const mainNavItems = [
+export const appNavItems = [
   {
     title: 'Dashboard',
     to: { name: 'workspace' },
     icon: { icon: 'ri-home-smile-line' },
   },
+] satisfies VerticalNavItems
+
+export const kitNavItems = [
   {
     title: 'Foundation',
     icon: { icon: 'ri-palette-line' },
@@ -31,6 +34,7 @@ export const mainNavItems = [
       { title: 'Checkbox', to: { name: 'components-checkbox' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Chips', to: { name: 'components-chips' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Code Highlight', to: { name: 'components-code-highlight' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Date Picker', to: { name: 'components-date-picker' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Dialog', to: { name: 'components-dialog' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Pagination', to: { name: 'components-pagination' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Radio', to: { name: 'components-radio' }, icon: { icon: 'ri-circle-line' } },
@@ -54,11 +58,18 @@ export const mainNavItems = [
       { title: 'Class List', to: { name: 'page-template-class-list' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Detail Page', to: { name: 'page-template-detail-page', query: { id: '1', tab: 'details' } }, icon: { icon: 'ri-circle-line' } },
       { title: 'Order', to: { name: 'page-template-order' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Product', to: { name: 'page-template-product-management' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Category', to: { name: 'page-template-category' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Chat', to: { name: 'page-template-chat' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Form', to: { name: 'page-template-form' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Digital Dashboard', to: { name: 'page-template-digital-dashboard' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Dashboard', to: { name: 'page-template-digital-dashboard' }, icon: { icon: 'ri-circle-line' } },
     ],
   },
+] satisfies VerticalNavItems
+
+export const mainNavItems = [
+  ...appNavItems,
+  ...kitNavItems,
 ] satisfies VerticalNavItems
 
 export const bottomNavItems: VerticalNavItems = []

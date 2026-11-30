@@ -29,10 +29,11 @@ const copy = async () => {
   <div class="template-prompt">
     <VBtn icon variant="outlined" color="primary" aria-label="Template prompt" @click="show"><VIcon icon="ri-file-copy-line" aria-hidden="true" /><VTooltip activator="parent">Template prompt</VTooltip></VBtn>
     <VDialog v-model="open" max-width="720" aria-labelledby="template-prompt-title" @after-leave="restoreFocus">
-      <VCard class="bg-surface">
-        <VCardTitle id="template-prompt-title" class="pa-6 pb-2">Template prompt</VCardTitle>
+      <VCard>
+        <DialogCloseBtn @click="open = false" />
+        <VCardTitle id="template-prompt-title">Template prompt</VCardTitle>
         <VCardText><p class="text-body-2 text-medium-emphasis">Copy and adapt this prompt to your project.</p><pre class="prompt-content pa-4 rounded border text-body-2">{{ templatePrompts[template] }}</pre><p v-if="message" role="status" class="text-body-2 mt-3 mb-0" :class="failed ? 'text-error' : 'text-success'">{{ message }}</p></VCardText>
-        <VCardActions class="pa-4"><VSpacer /><VBtn variant="text" color="secondary" @click="open = false">Close</VBtn><VBtn prepend-icon="ri-file-copy-line" @click="copy">Copy prompt</VBtn></VCardActions>
+        <VCardActions><VBtn color="secondary" variant="outlined" @click="open = false">Close</VBtn><VBtn color="primary" prepend-icon="ri-file-copy-line" @click="copy">Copy prompt</VBtn></VCardActions>
       </VCard>
     </VDialog>
   </div>

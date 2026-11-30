@@ -116,24 +116,22 @@ const copyUsername = async () => {
         </VRow>
       </div>
       <VCard v-else variant="outlined" class="bg-surface detail-card pa-6"><h2 class="text-h5 font-weight-medium text-high-emphasis mb-2">{{ tabLabels[activeTab] }}</h2><p class="text-body-1 text-medium-emphasis mb-0">This information is not available in the local demo.</p></VCard>
-      <VDialog v-model="editing" max-width="520">
-        <VCard title="Edit student">
-          <DialogCloseBtn aria-label="Close dialog" @click="editing = false" />
-          <VDivider />
-          <VForm v-model="valid" @submit.prevent="save">
-            <VCardText class="pt-5 d-flex flex-column gap-4"><VTextField v-model="form.name" label="Name" :rules="[requiredValidator]" /><VTextField v-model="form.username" label="Username" :rules="[requiredValidator]" /><VTextField v-model="form.phone" label="Phone number" :rules="[requiredValidator]" /><VSelect v-model="form.status" label="Status" :items="['Active', 'Inactive']" /></VCardText>
-            <VDivider />
-            <VCardActions class="pa-4"><VSpacer /><VBtn variant="outlined" @click="editing = false">Cancel</VBtn><VBtn type="submit" :disabled="!valid">Save</VBtn></VCardActions>
-          </VForm>
-        </VCard>
+      <VDialog v-model="editing" max-width="520" aria-labelledby="edit-student-detail-title">
+        <VForm v-model="valid" @submit.prevent="save">
+          <VCard>
+            <DialogCloseBtn @click="editing = false" />
+            <VCardTitle id="edit-student-detail-title">Edit student</VCardTitle>
+            <VCardText class="d-flex flex-column gap-4"><VTextField v-model="form.name" label="Name" :rules="[requiredValidator]" /><VTextField v-model="form.username" label="Username" :rules="[requiredValidator]" /><VTextField v-model="form.phone" label="Phone number" :rules="[requiredValidator]" /><VSelect v-model="form.status" label="Status" :items="['Active', 'Inactive']" /></VCardText>
+            <VCardActions><VBtn color="secondary" variant="outlined" @click="editing = false">Cancel</VBtn><VBtn color="primary" type="submit" :disabled="!valid">Save</VBtn></VCardActions>
+          </VCard>
+        </VForm>
       </VDialog>
-      <VDialog v-model="confirming" max-width="480">
-        <VCard :title="student.status === 'Active' ? 'Deactivate student?' : 'Activate student?'">
-          <DialogCloseBtn aria-label="Close dialog" @click="confirming = false" />
-          <VDivider />
-          <VCardText class="pt-5">Change the status of {{ student.name }} in this demo?</VCardText>
-          <VDivider />
-          <VCardActions class="pa-4"><VSpacer /><VBtn variant="outlined" @click="confirming = false">Cancel</VBtn><VBtn @click="toggleStatus">Confirm</VBtn></VCardActions>
+      <VDialog v-model="confirming" aria-labelledby="confirm-student-status-title">
+        <VCard>
+          <DialogCloseBtn @click="confirming = false" />
+          <VCardTitle id="confirm-student-status-title">{{ student.status === 'Active' ? 'Deactivate student?' : 'Activate student?' }}</VCardTitle>
+          <VCardText>Change the status of {{ student.name }} in this demo?</VCardText>
+          <VCardActions><VBtn color="secondary" variant="outlined" @click="confirming = false">Cancel</VBtn><VBtn color="primary" @click="toggleStatus">Confirm</VBtn></VCardActions>
         </VCard>
       </VDialog>
       <VSnackbar v-model="snackbarOpen" :color="snackbarColor" :timeout="4000">

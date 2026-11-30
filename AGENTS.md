@@ -15,12 +15,20 @@ When instructions conflict, follow the highest priority. Do not expand the work 
 
 ## 2. Required Reading Before Execution
 
+### Project selection in a multi-project workspace
+
+This workspace contains three project folders: `materio-designer`, `inwan-taiwan`, and `microdemy-DS`.
+
+Before executing a user request, check whether the prompt explicitly identifies the target project by name or file path. If it does not, ask which project the request applies to and wait for the user's answer before inspecting project files, running project commands, or making changes. Do not infer the target from the current working directory, active file, or previous task. If the request spans multiple projects, confirm the target projects before execution.
+
+After the target is identified, read and follow that project's applicable `AGENTS.md` instructions.
+
 Before working on design or UI changes:
 
 1. Read this document.
-2. Read [design.md](spec/design.md) as the primary source for typography, color, theme, and component-mapping tokens.
+2. Read [design-cheatsheet.md](spec/design-cheatsheet.md) and [ai-registry.json](spec/ai-registry.json) for fast token, composition, and component-contract lookup, then consult [design.md](spec/design.md) as the primary source for typography, color, theme, and component-mapping tokens.
 3. Inspect related repository implementations before making new decisions.
-4. Search for existing reusable components, composables, utilities, and patterns.
+4. Search for existing reusable components, composables, utilities, and patterns via [component-index.md](docs/component-index.md).
 
 Use [the repository map](docs/architecture.md) to locate implementations and data flows, and [the component selection guide](docs/components.md#panduan-pemilihan-komponen) before introducing UI patterns. Verify contracts in source; these guides do not replace `spec/design.md`.
 
@@ -108,6 +116,7 @@ Use the component mapping in [design.md](spec/design.md) to choose between `VCar
 - Use the documented primitive palette or opacity tokens when semantic colors are insufficient.
 - Ensure both light and dark themes remain readable.
 - Maintain consistency in radius, spacing, borders, elevation, and density with existing project patterns.
+- For every new or revised table, follow the required typography, header, cell-padding, and mobile-card rules in `spec/design.md` under Tables & Data Representation. Verify primary/supporting text tokens, 20px horizontal cell padding, and 8px vertical padding for two-line content without double padding. Do not invent per-page density values; document justified exceptions in `spec/design.md` and verify both desktop and the selected mobile presentation.
 - Do not add parallel tokens without a clear reason and an update to [design.md](spec/design.md).
 - New design must make visual decisions specific to the subject, audience, and page goal; avoid generic template layouts.
 - Use structure, labels, dividers, and numbering only when they clarify hierarchy or communicate a real relationship between content.
@@ -176,7 +185,7 @@ When reviewing UI code using a Before/After format, use a Markdown table with `B
 Before declaring the work complete:
 
 - Check that the diff contains only requested changes.
-- Run lint, typecheck, build, or tests relevant to the scope.
+- Run `pnpm verify` (`pnpm lint:check && pnpm docs:manifest && pnpm lint:design -- --changed`), and build or tests relevant to the scope.
 - Verify documentation links and component imports.
 - Verify light and dark themes when changes touch colors or surfaces.
 - Verify reduced motion when changes touch animation.

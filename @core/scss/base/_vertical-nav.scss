@@ -140,10 +140,10 @@
 
       > .router-link-exact-active {
         @extend %nav-link-active;
-        color: #fff;
+        color: rgb(var(--v-theme-on-primary));
 
         .nav-item-icon {
-          color: #fff !important;
+          color: rgb(var(--v-theme-on-primary)) !important;
         }
       }
 

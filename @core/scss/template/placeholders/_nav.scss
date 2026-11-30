@@ -1,12 +1,17 @@
 @use "@core/scss/base/mixins";
 
 %nav-link-active {
-  background: linear-gradient(-72.47deg, rgb(var(--v-global-theme-primary)) 22.16%,
-  rgba(var(--v-global-theme-primary), 0.7) 76.47%) !important;
+  background: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-on-primary)) !important;
 
-  i { color: rgb(var(--v-theme-on-primary)) !important; }
+  i,
+  .nav-item-icon,
+  .nav-item-title,
+  .nav-item-badge {
+    color: rgb(var(--v-theme-on-primary)) !important;
+  }
 
-  @include mixins.elevation(4);
+  box-shadow: none;
 }
 
 // ℹ️ This is common style that needs to be applied to both navs

@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<{
   flat?: boolean
   showViewToggle?: boolean
   mobileCards?: boolean
+  freezeColumn?: 'none' | 'first' | 'last' | 'both'
   back?: any
 }>(), {
   tabs: () => [],
@@ -42,6 +43,7 @@ const props = withDefaults(defineProps<{
   flat: false,
   showViewToggle: false,
   mobileCards: false,
+  freezeColumn: 'none',
 })
 
 const emit = defineEmits<{
@@ -214,13 +216,14 @@ const viewType = defineModel<string>('viewType', { default: 'list' })
         <!-- Standard list view using VDataTable -->
         <template v-if="viewType === 'list'">
           <div class="ui-table-view__desktop-table">
-            <slot name="table-content">
+            <slot name="table-content" :freeze-column="props.freezeColumn">
               <VDataTable
                 :headers="props.headers"
                 :items="props.items"
                 :items-per-page="props.itemsPerPage"
                 :hide-default-footer="props.hidePagination"
-                :class="[props.tableClass, 'text-no-wrap']"
+                :class="[props.tableClass, 'text-no-wrap', `ui-table-view__table--freeze-${props.freezeColumn}`]"
+                :mobile="props.freezeColumn === 'none' ? undefined : false"
               >
                 <!-- Forward all dynamic slots (like #item.status, #no-data, etc.) to parent -->
                 <template
@@ -258,6 +261,10 @@ const viewType = defineModel<string>('viewType', { default: 'list' })
 </template>
 
 <style lang="scss" scoped>
+.ui-table-view {
+  min-inline-size: 0;
+}
+
 .count-badge {
   display: inline-flex;
   align-items: center;
@@ -277,6 +284,28 @@ const viewType = defineModel<string>('viewType', { default: 'list' })
 
 .ui-table-view__filters {
   min-inline-size: 0;
+}
+
+// Keep sticky cells inside their own table's stacking context.
+@each $edge, $side in (first: start, last: end) {
+  :deep(.ui-table-view__table--freeze-#{$edge} > .v-table__wrapper),
+  :deep(.ui-table-view__table--freeze-both > .v-table__wrapper) {
+    isolation: isolate;
+
+    > table > thead > tr > th:#{$edge}-child:is(:not([colspan]), [colspan="1"]),
+    > table > tbody > .v-data-table__tr > td:#{$edge}-child:not([colspan]) {
+      position: sticky;
+      inset-inline-#{$side}: 0;
+      z-index: 1;
+      background-color: rgb(var(--v-theme-surface));
+      border-inline-#{if($side == start, end, start)}: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+
+    > table > thead > tr > th:#{$edge}-child:is(:not([colspan]), [colspan="1"]) {
+      z-index: 2;
+      background-color: rgb(var(--v-table-header-color));
+    }
+  }
 }
 
 :deep(.ui-table-filter) {

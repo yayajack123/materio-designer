@@ -139,7 +139,7 @@ function resetFilters() {
             </div>
             <div class="order-column"><div class="text-body-2 font-weight-medium">Payment method</div><div class="mt-1">{{ order.payment }}</div><div v-if="order.payment === 'Bank Mandiri'" class="text-body-2 text-medium-emphasis mt-1">Manual Transfer</div></div>
             <div class="order-column"><div class="text-body-2 text-medium-emphasis">Total Price</div><div class="text-h5 mt-1">NTD {{ getOrderPayment(order).total }}</div></div>
-            <div class="order-column order-actions"><VBtn variant="outlined" prepend-icon="ri-chat-3-line" disabled>Chat customer</VBtn><VBtn variant="outlined" prepend-icon="ri-eye-line" @click="openOrder(orders.indexOf(order))">See details</VBtn></div>
+            <div class="order-column order-actions"><VBtn variant="outlined" prepend-icon="ri-chat-3-line" :to="{ name: 'page-template-chat' }">Chat customer</VBtn><VBtn variant="outlined" prepend-icon="ri-eye-line" @click="openOrder(orders.indexOf(order))">See details</VBtn></div>
           </div>
           <VAlert v-if="order.warning && order.status === 'Waiting Payment'" type="warning" variant="tonal" class="mt-5">The customer uploaded payment proof. Admin verification is required.</VAlert>
         </VCard>

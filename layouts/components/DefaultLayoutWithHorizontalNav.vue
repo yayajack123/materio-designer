@@ -1,18 +1,25 @@
 <script lang="ts" setup>
-import navItems from '@/navigation/horizontal'
+import { appNavItems, kitNavItems } from '@/navigation/horizontal'
 
 import { themeConfig } from '@themeConfig'
 
 // Components
+import DesignSystemThemeStage from '@/layouts/components/DesignSystemThemeStage.vue'
+import NavbarDesignSystemSearch from '@/layouts/components/NavbarDesignSystemSearch.vue'
+import NavbarDesignSystemThemeSwitcher from '@/layouts/components/NavbarDesignSystemThemeSwitcher.vue'
+import NavbarKitSwitcher from '@/layouts/components/NavbarKitSwitcher.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import NavBarI18n from '@core/components/I18n.vue'
 import { HorizontalNavLayout } from '@layouts'
 import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
+
+const { showKit, isKitRoute } = useKitMode()
+const activeNavItems = computed(() => (showKit && isKitRoute.value ? kitNavItems : appNavItems))
 </script>
 
 <template>
-  <HorizontalNavLayout :nav-items="navItems">
+  <HorizontalNavLayout :nav-items="activeNavItems">
     <!-- 👉 navbar -->
     <template #navbar>
       <NuxtLink
@@ -32,32 +39,24 @@ import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
         :languages="themeConfig.app.i18n.langConfig"
       />
 
-      <VBtn
-        to="/create"
-        size="small"
-        variant="tonal"
-        color="primary"
-        prepend-icon="ri-equalizer-2-line"
-        class="me-2 d-none d-sm-inline-flex"
-      >
-        Create
-      </VBtn>
-      <IconBtn
-        to="/create"
-        class="me-1 d-sm-none"
-        aria-label="Create design system"
-      >
-        <VIcon
-          icon="ri-equalizer-2-line"
-          aria-hidden="true"
-        />
-      </IconBtn>
+      <NavbarDesignSystemSearch
+        v-if="showKit && isKitRoute"
+        compact
+        class="me-2"
+      />
+      <NavbarKitSwitcher v-if="showKit" />
+      <NavbarDesignSystemThemeSwitcher
+        v-if="showKit && isKitRoute"
+        class="me-1"
+      />
       <NavbarThemeSwitcher class="me-2" />
       <UserProfile />
     </template>
 
     <!-- 👉 Pages -->
-    <slot />
+    <DesignSystemThemeStage :enabled="showKit && isKitRoute">
+      <slot />
+    </DesignSystemThemeStage>
 
     <!-- 👉 Footer -->
     <template #footer>

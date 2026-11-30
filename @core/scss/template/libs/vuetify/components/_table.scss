@@ -1,3 +1,6 @@
+@use "sass:map";
+@use "@styles/variables/vuetify" as tokens;
+
 .v-data-table {
   table {
     tbody {
@@ -14,6 +17,10 @@
 
 // 👉 Table
 .v-table {
+  > .v-table__wrapper > table > tbody > tr > td {
+    line-height: map.get(tokens.$typography, "body-1", "line-height");
+  }
+
   .v-table__wrapper {
     border-radius: 0;
 

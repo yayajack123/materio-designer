@@ -142,14 +142,15 @@ let savedLightColors: Record<string, string> | null = null
 let savedDarkColors: Record<string, string> | null = null
 
 const syncVuetifyColors = () => {
-  const brand = getBrandThemeColors(studioConfig.brandHex)
+  const lightBrand = getBrandThemeColors(studioConfig.brandHex, false)
+  const darkBrand = getBrandThemeColors(studioConfig.brandHex, true)
   const neutral = getNeutralPalette(studioConfig.baseColor)
 
   if (vuetifyTheme.themes.value.light?.colors) {
-    Object.assign(vuetifyTheme.themes.value.light.colors, neutral.light, brand)
+    Object.assign(vuetifyTheme.themes.value.light.colors, neutral.light, lightBrand)
   }
   if (vuetifyTheme.themes.value.dark?.colors) {
-    Object.assign(vuetifyTheme.themes.value.dark.colors, neutral.dark, brand)
+    Object.assign(vuetifyTheme.themes.value.dark.colors, neutral.dark, darkBrand)
   }
 }
 

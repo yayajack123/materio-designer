@@ -1,9 +1,60 @@
-// 👉 Dialog
+@use "sass:map";
+@use "@styles/variables/vuetify" as tokens;
 
 body {
   .v-dialog {
-    font-size: 0.9375rem;
-    line-height: 1.375rem;
+    font-size: map.get(tokens.$typography, "body-1", "size");
+    line-height: map.get(tokens.$typography, "body-1", "line-height");
+
+    > .v-overlay__content > .v-card,
+    > .v-overlay__content > form > .v-card {
+      border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+      border-radius: tokens.$border-radius-root;
+      background: rgb(var(--v-theme-surface));
+
+      > .v-card-title {
+        padding: 24px 24px 8px;
+        font-size: map.get(tokens.$typography, "h5", "size");
+        font-weight: map.get(tokens.$typography, "h5", "weight");
+        line-height: map.get(tokens.$typography, "h5", "line-height");
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      &:has(> .v-dialog-close-btn) > .v-card-title {
+        padding-inline-end: 64px;
+      }
+
+      > .v-card-text {
+        padding: 24px;
+        color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+        font-size: map.get(tokens.$typography, "body-1", "size");
+        line-height: map.get(tokens.$typography, "body-1", "line-height");
+      }
+
+      > .v-card-title + .v-card-text {
+        padding-block-start: 0;
+      }
+
+      > .v-card-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 16px 24px;
+        background: rgb(var(--v-theme-grey-50));
+
+        > .v-btn {
+          min-inline-size: 104px;
+          margin-inline-start: 0;
+          padding-inline: 24px;
+        }
+      }
+    }
+
+    &.v-dialog--fullscreen > .v-overlay__content > .v-card,
+    &.v-dialog--fullscreen > .v-overlay__content > form > .v-card {
+      border-radius: 0;
+    }
 
     .v-dialog-close-btn {
       color: rgb(var(--v-theme-secondary)) !important;

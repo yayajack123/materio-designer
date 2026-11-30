@@ -4,6 +4,8 @@ import LandingCardsShowcase from '@/components/design-system/landing/LandingCard
 import LandingCrudShowcase from '@/components/design-system/landing/LandingCrudShowcase.vue'
 import LandingFormStepperShowcase from '@/components/design-system/landing/LandingFormStepperShowcase.vue'
 import LandingFoundationsShowcase from '@/components/design-system/landing/LandingFoundationsShowcase.vue'
+import { useDsInspectorState } from '@/composables/useDesignSystemInspector'
+import NavbarDesignSystemSearch from '@/layouts/components/NavbarDesignSystemSearch.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import mainNavItems from '@/navigation/vertical'
 import { getBrandThemeColors, staticPrimaryColor } from '@/plugins/vuetify/theme'
@@ -36,6 +38,7 @@ interface CatalogEntry {
 
 const runtimeConfig = useRuntimeConfig()
 const vuetifyTheme = useTheme()
+const { isActive: isInspectorActive, setInspectorActive } = useDsInspectorState()
 
 const defaultBrandHex = computed(() => {
   const configured = String(runtimeConfig.public.brandPrimary || staticPrimaryColor).trim()
@@ -53,14 +56,6 @@ const brandPresets = computed<BrandPreset[]>(() => [
 const activeTab = ref<'cards' | 'crud' | 'foundations' | 'stepper'>('cards')
 const selectedHex = ref(vuetifyTheme.current.value.colors.primary || defaultBrandHex.value)
 const catalogSearch = ref('')
-const searchOpen = ref(false)
-const headerSearch = ref('')
-let searchTrigger: HTMLElement | null = null
-const openSearch = () => {
-  searchTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  searchOpen.value = true
-}
-const restoreSearchFocus = () => { if (searchTrigger?.isConnected) searchTrigger.focus() }
 
 const snackbarOpen = ref(false)
 const snackbarText = ref('')
@@ -103,6 +98,152 @@ const setupSteps = [
   { title: 'Run and review together', description: 'Work with the agent to configure, run, and validate the project.', icon: 'ri-check-double-line' },
 ]
 
+interface InspectorSpecimen {
+  id: 'sesuai' | 'penyimpangan' | 'verifikasi' | 'reuse'
+  statusLabel: string
+  color: 'success' | 'error' | 'warning' | 'info'
+  icon: string
+  componentName: string
+  categoryLabel: string
+  sourceLoc: string
+  ancestors: string[]
+  impactLabel: string
+  ruleTitle: string
+  evidence: string
+  ruleRef: string
+  recommendation: string
+  typographyToken: string
+  geometryToken: string
+  propsList: Array<{ label: string; isDefault?: boolean }>
+  samplePrompt: string
+}
+
+const inspectorSpecimens: InspectorSpecimen[] = [
+  {
+    id: 'sesuai',
+    statusLabel: 'Sesuai DS',
+    color: 'success',
+    icon: 'ri-checkbox-circle-line',
+    componentName: 'VBtn',
+    categoryLabel: 'Vuetify DS',
+    sourceLoc: 'pages/page-template/order.vue:42',
+    ancestors: ['UiSectionHeader', 'VBtn'],
+    impactLabel: 'verified',
+    ruleTitle: 'Component contract and runtime tokens match specification',
+    evidence: 'rounded="pill" · elevation="0" · color="primary"',
+    ruleRef: 'spec/design.md §4 Buttons & Actions',
+    recommendation: 'Inherits Poppins 15px medium button typography, semantic primary fill, white on-primary foreground, and flat zero elevation.',
+    typographyToken: 'Poppins 15px / 22px (500)',
+    geometryToken: 'r = 999px (pill) · elevation = 0',
+    propsList: [
+      { label: 'color=primary', isDefault: true },
+      { label: 'rounded=pill', isDefault: true },
+      { label: 'elevation=0', isDefault: true },
+    ],
+    samplePrompt: 'Gunakan $audit-page-design-system untuk audit route /page-template/order dengan fokus komponen VBtn (pages/page-template/order.vue:42) terhadap spec/design.md.',
+  },
+  {
+    id: 'penyimpangan',
+    statusLabel: 'Penyimpangan',
+    color: 'error',
+    icon: 'ri-error-warning-line',
+    componentName: '<button>',
+    categoryLabel: 'HTML Markup',
+    sourceLoc: 'pages/legacy-form.vue:19',
+    ancestors: ['VCard', 'VCardText', '<button>'],
+    impactLabel: 'medium',
+    ruleTitle: 'Raw <button> element bypasses VBtn / IconBtn tokens',
+    evidence: '<button class="custom-submit">Submit</button>',
+    ruleRef: 'spec/design.md §4 Buttons & Actions',
+    recommendation: 'Replace with <VBtn color="primary"> or <IconBtn aria-label="..."> to inherit pill corners, zero elevation, and visible focus rings.',
+    typographyToken: 'System 14px / 18px (400)',
+    geometryToken: 'r = 4px · px = 10px / 10px',
+    propsList: [
+      { label: 'native HTML tag' },
+      { label: 'non-pill radius' },
+    ],
+    samplePrompt: 'Gunakan $audit-page-design-system untuk audit route /legacy-form dengan fokus elemen <button> (pages/legacy-form.vue:19) terhadap spec/design.md.',
+  },
+  {
+    id: 'verifikasi',
+    statusLabel: 'Perlu verifikasi',
+    color: 'warning',
+    icon: 'ri-alert-line',
+    componentName: 'VBtn',
+    categoryLabel: 'Vuetify DS',
+    sourceLoc: 'pages/reports.vue:88',
+    ancestors: ['VCard', 'VBtn'],
+    impactLabel: 'low',
+    ruleTitle: 'Outlined button overrides default primary color',
+    evidence: 'variant="outlined" color="info"',
+    ruleRef: 'spec/design.md Line 10 — Outlined button default',
+    recommendation: 'Outlined buttons default to primary border and text; confirm whether status-specific emphasis is intentional here.',
+    typographyToken: 'Poppins 15px / 22px (500)',
+    geometryToken: 'r = 999px (pill) · elevation = 0',
+    propsList: [
+      { label: 'variant=outlined' },
+      { label: 'color=info' },
+      { label: 'rounded=pill', isDefault: true },
+    ],
+    samplePrompt: 'Gunakan $audit-page-design-system untuk audit route /reports dengan fokus VBtn outlined (pages/reports.vue:88) terhadap spec/design.md.',
+  },
+  {
+    id: 'reuse',
+    statusLabel: 'Peluang reuse',
+    color: 'info',
+    icon: 'ri-information-line',
+    componentName: 'VDataTable',
+    categoryLabel: 'Vuetify DS',
+    sourceLoc: 'pages/students.vue:64',
+    ancestors: ['VCard', 'VDataTable'],
+    impactLabel: 'low',
+    ruleTitle: 'Standalone VDataTable without UiTableView wrapper',
+    evidence: 'VDataTable + manual search toolbar',
+    ruleRef: 'docs/components.md — Component selection guide',
+    recommendation: 'Wrap listing pages that combine headers, tabs, filters, and pagination in UiTableView for consistent layout and mobile handling.',
+    typographyToken: 'Poppins 13px header / 15px cell',
+    geometryToken: 'cell px = 20px · row = 50px',
+    propsList: [
+      { label: 'itemsPerPage=10' },
+      { label: 'hover=true' },
+    ],
+    samplePrompt: 'Gunakan $audit-page-design-system untuk audit route /students dengan fokus reuse UiTableView pada VDataTable (pages/students.vue:64) terhadap spec/design.md.',
+  },
+]
+
+const inspectorWorkflowCards = [
+  {
+    step: '01',
+    title: 'Toggle from any route',
+    shortcut: 'Alt + Shift + D',
+    icon: 'ri-focus-3-line',
+    description: 'Open DS Audit on both default and blank layouts. Dock the pill to any corner; it automatically clears floating chat launchers.',
+  },
+  {
+    step: '02',
+    title: 'Hover, click to pin, traverse',
+    shortcut: 'Click · Esc',
+    icon: 'ri-pushpin-line',
+    description: 'Glide across elements for live token checks, click to lock the HUD without firing page actions, and step up parent components.',
+  },
+  {
+    step: '03',
+    title: 'Scan page or hand off to AI',
+    shortcut: 'Ringkasan',
+    icon: 'ri-file-list-3-line',
+    description: 'Count compliant versus flagged nodes across page content or shell chrome, then copy a pre-filled $audit-page-design-system prompt.',
+  },
+]
+
+const activeSpecimenId = ref<InspectorSpecimen['id']>('sesuai')
+const activeSpecimen = computed(
+  () => inspectorSpecimens.find(item => item.id === activeSpecimenId.value) || inspectorSpecimens[0],
+)
+
+const inspectorEnvSnippet = 'APP_ENV=staging\nNUXT_PUBLIC_DS_INSPECTOR=true'
+const inspectorCopyStatus = ref('')
+const inspectorCopyFailed = ref(false)
+
 const showcaseTabs = [
   { value: 'cards', label: 'Cards', icon: 'ri-layout-masonry-line' },
   { value: 'crud', label: 'CRUD & Table', icon: 'ri-table-line' },
@@ -115,13 +256,13 @@ const isCustomPreset = computed(
 )
 
 const applyBrandColor = (hex: string) => {
-  const derived = getBrandThemeColors(hex)
+  const derived = getBrandThemeColors(hex, false)
   selectedHex.value = derived.primary
 
   for (const mode of ['light', 'dark'] as const) {
     const targetColors = vuetifyTheme.themes.value[mode]?.colors
     if (targetColors) {
-      Object.assign(targetColors, derived)
+      Object.assign(targetColors, getBrandThemeColors(hex, mode === 'dark'))
     }
   }
 }
@@ -162,6 +303,47 @@ const copySetupPrompt = async () => {
   setupCopyStatus.value = copied ? 'Prompt copied.' : 'Copy failed. Select the prompt text and copy it manually.'
   snackbarColor.value = copied ? 'primary' : 'error'
   snackbarText.value = setupCopyStatus.value
+  snackbarOpen.value = true
+}
+
+const toggleLandingInspector = (event: MouseEvent) => {
+  setInspectorActive(undefined, event.detail === 0)
+}
+
+const copyInspectorEnv = async () => {
+  let copied = false
+  try {
+    if (!navigator.clipboard?.writeText)
+      throw new Error('Clipboard unavailable')
+    await navigator.clipboard.writeText(inspectorEnvSnippet)
+    copied = true
+  }
+  catch {
+    try { copied = legacyClipboardWrite(inspectorEnvSnippet) }
+    catch { copied = false }
+  }
+  inspectorCopyFailed.value = !copied
+  inspectorCopyStatus.value = copied ? 'Copied .env flag.' : 'Copy failed. Use APP_ENV=staging and NUXT_PUBLIC_DS_INSPECTOR=true.'
+  snackbarColor.value = copied ? 'primary' : 'error'
+  snackbarText.value = inspectorCopyStatus.value
+  snackbarOpen.value = true
+}
+
+const copySpecimenPrompt = async () => {
+  const promptText = activeSpecimen.value.samplePrompt
+  let copied = false
+  try {
+    if (!navigator.clipboard?.writeText)
+      throw new Error('Clipboard unavailable')
+    await navigator.clipboard.writeText(promptText)
+    copied = true
+  }
+  catch {
+    try { copied = legacyClipboardWrite(promptText) }
+    catch { copied = false }
+  }
+  snackbarColor.value = copied ? 'primary' : 'error'
+  snackbarText.value = copied ? `Copied audit prompt for ${activeSpecimen.value.componentName}.` : 'Copy failed — clipboard unavailable.'
   snackbarOpen.value = true
 }
 
@@ -234,7 +416,6 @@ const filterCatalog = (search: string) => {
     .filter(group => group.entries.length > 0)
 }
 const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
-const searchGroups = computed(() => filterCatalog(headerSearch.value))
 </script>
 
 <template>
@@ -264,8 +445,7 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
         </div>
 
         <div class="d-flex align-center gap-2">
-          <VBtn variant="tonal" color="secondary" class="landing-search text-body-2 d-none d-lg-inline-flex" prepend-icon="ri-search-line" @click="openSearch">Search documentation</VBtn>
-          <IconBtn class="d-lg-none" aria-label="Search documentation" @click="openSearch"><VIcon icon="ri-search-line" aria-hidden="true" /></IconBtn>
+          <NavbarDesignSystemSearch />
           <IconBtn href="https://github.com/yayajack123/materio-designer" target="_blank" rel="noopener noreferrer" aria-label="Materio Designer on GitHub (opens in a new tab)"><VIcon icon="ri-github-fill" aria-hidden="true" /></IconBtn>
           <NavbarThemeSwitcher />
 
@@ -305,32 +485,9 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
       </div>
     </header>
 
-    <VDialog v-model="searchOpen" max-width="600" aria-labelledby="landing-search-title" @after-leave="restoreSearchFocus">
-      <VCard class="bg-surface">
-        <VCardTitle id="landing-search-title" class="pa-6 pb-2">Search documentation</VCardTitle>
-        <VCardText class="pt-3">
-          <VTextField v-model="headerSearch" label="Search documentation" aria-label="Search documentation" placeholder="Search components, foundations, or templates" prepend-inner-icon="ri-search-line" clearable autofocus hide-details />
-          <div class="landing-search-results mt-4">
-            <template v-if="searchGroups.length">
-              <div v-for="group in searchGroups" :key="group.title" class="mb-4">
-                <h2 class="text-body-2 font-weight-medium text-medium-emphasis mb-2">{{ group.title }}</h2>
-                <VList density="compact" class="pa-0 bg-transparent">
-                  <VListItem v-for="entry in group.entries" :key="entry.to.name" :to="entry.to" :prepend-icon="entry.icon" @click="searchOpen = false">
-                    <VListItemTitle>{{ entry.title }}</VListItemTitle>
-                  </VListItem>
-                </VList>
-              </div>
-            </template>
-            <p v-else class="text-body-2 text-medium-emphasis mb-0">No results. Try another search.</p>
-          </div>
-        </VCardText>
-        <VCardActions class="px-6 pb-4"><VSpacer /><VBtn variant="text" color="secondary" @click="searchOpen = false">Close</VBtn></VCardActions>
-      </VCard>
-    </VDialog>
-
     <main>
-      <!-- Hero Section -->
-      <section class="landing-hero py-10 py-md-14">
+      <!-- Hero Section (Putih / surface) -->
+      <section class="landing-hero bg-surface py-10 py-md-14">
         <div class="landing-container">
           <VRow justify="center">
             <VCol cols="12" lg="9" class="text-center">
@@ -362,8 +519,8 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
         </div>
       </section>
 
-      <!-- Visual Signature: Tabbed Interactive Showcase + Live Theme Controls -->
-      <section aria-label="Interactive component showcase" class="pb-12">
+      <!-- Visual Signature: Tabbed Interactive Showcase + Live Theme Controls (Putih / surface) -->
+      <section aria-label="Interactive component showcase" class="bg-surface pb-12">
         <div class="landing-container">
           <div class="showcase-shell bg-surface border rounded overflow-hidden">
             <!-- Showcase Toolbar -->
@@ -511,7 +668,8 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
         </div>
       </section>
 
-      <section id="quick-setup" aria-labelledby="quick-setup-heading" class="quick-setup py-10 py-md-14 border-t">
+      <!-- Quick Setup Section (Soft / background) -->
+      <section id="quick-setup" aria-labelledby="quick-setup-heading" class="quick-setup bg-background py-10 py-md-14 border-t">
         <div class="landing-container">
           <div class="mb-8">
             <h2 id="quick-setup-heading" class="text-h4 font-weight-medium mb-2">Quick setup</h2>
@@ -546,7 +704,8 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
         </div>
       </section>
 
-      <section id="skills" aria-labelledby="skills-heading" class="py-10 py-md-14 border-t">
+      <!-- Skills Section (Putih / surface) -->
+      <section id="skills" aria-labelledby="skills-heading" class="bg-surface py-10 py-md-14 border-t">
         <div class="landing-container">
           <div class="mb-6">
             <h2 id="skills-heading" class="text-h4 font-weight-medium mb-2">Skills</h2>
@@ -570,6 +729,315 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
                     </div>
                   </div>
                   <p class="text-body-2 text-medium-emphasis mb-0">Author: <span class="text-high-emphasis">{{ skill.author }}</span></p>
+                </VCardText>
+              </VCard>
+            </VCol>
+          </VRow>
+        </div>
+      </section>
+
+      <!-- Live Design System Inspector Section (Soft / background) -->
+      <section id="inspector" aria-labelledby="inspector-heading" class="bg-background py-10 py-md-14 border-t">
+        <div class="landing-container">
+          <!-- Section Header + Live Overlay Actions -->
+          <VRow class="align-end mb-8">
+            <VCol cols="12" lg="7">
+              <h2 id="inspector-heading" class="landing-section-title text-h4 font-weight-medium mb-2">
+                Live design system inspector
+              </h2>
+              <p class="text-body-1 text-medium-emphasis mb-0 landing-pretty-copy">
+                Point at any rendered element in development, staging, or preview builds to verify component contracts, prop overrides, and computed tokens with zero production bundle overhead.
+              </p>
+            </VCol>
+            <VCol cols="12" lg="5" class="d-flex flex-wrap align-center justify-lg-end gap-3">
+              <VBtn
+                v-if="runtimeConfig.public.dsInspector"
+                color="primary"
+                prepend-icon="ri-focus-3-line"
+                data-ds-inspector-control="true"
+                :aria-pressed="isInspectorActive"
+                @click="toggleLandingInspector"
+              >
+                {{ isInspectorActive ? 'Stop live inspector' : 'Try live inspector' }}
+              </VBtn>
+              <VBtn
+                variant="outlined"
+                color="primary"
+                prepend-icon="ri-file-copy-line"
+                @click="copyInspectorEnv"
+              >
+                Copy .env flag
+              </VBtn>
+            </VCol>
+          </VRow>
+
+          <!-- Interactive X-Ray Specimen Workbench -->
+          <VCard
+            variant="outlined"
+            class="bg-surface inspector-workbench overflow-hidden mb-6"
+            :elevation="0"
+          >
+            <!-- Workbench Top Chrome Bar -->
+            <div class="inspector-workbench__bar px-4 px-md-6 py-3 border-b d-flex flex-wrap align-center justify-space-between gap-3">
+              <div
+                class="d-flex flex-wrap align-center gap-2"
+                role="group"
+                aria-label="Inspection status specimens"
+              >
+                <span class="text-caption text-medium-emphasis me-1">Status lens:</span>
+                <VChip
+                  v-for="spec in inspectorSpecimens"
+                  :key="spec.id"
+                  :color="spec.color"
+                  :variant="activeSpecimenId === spec.id ? 'flat' : 'tonal'"
+                  size="small"
+                  role="button"
+                  tabindex="0"
+                  :aria-pressed="activeSpecimenId === spec.id"
+                  class="inspector-lens-chip"
+                  @click="activeSpecimenId = spec.id"
+                  @keydown.enter.prevent="activeSpecimenId = spec.id"
+                  @keydown.space.prevent="activeSpecimenId = spec.id"
+                >
+                  <VIcon start :icon="spec.icon" size="14" aria-hidden="true" />
+                  {{ spec.statusLabel }}
+                </VChip>
+              </div>
+
+              <div class="d-flex flex-wrap align-center gap-2 text-caption text-medium-emphasis">
+                <span class="inspector-mono-pill">APP_ENV=development | staging | preview</span>
+                <span class="inspector-mono-pill d-none d-sm-inline-flex">Alt + Shift + D</span>
+              </div>
+            </div>
+
+            <!-- Split Stage: Left Interactive Specimen Canvas (7) + Right Live HUD Readout (5) -->
+            <VRow no-gutters>
+              <VCol cols="12" lg="7" class="inspector-canvas pa-5 pa-md-6">
+                <div class="d-flex align-center justify-space-between gap-2 mb-4">
+                  <span class="text-caption text-medium-emphasis">
+                    Hover or click any specimen below to simulate live reticle inspection
+                  </span>
+                  <VChip size="x-small" color="secondary" variant="tonal">
+                    4 states
+                  </VChip>
+                </div>
+
+                <!-- Marked data-ds-inspector-ui so mock bad specimens never pollute real page scans -->
+                <div class="inspector-specimen-grid" data-ds-inspector-ui="true">
+                  <div
+                    v-for="spec in inspectorSpecimens"
+                    :key="spec.id"
+                    role="button"
+                    tabindex="0"
+                    :aria-pressed="activeSpecimenId === spec.id"
+                    class="inspector-specimen-card bg-surface pa-4"
+                    :class="[
+                      `inspector-specimen-card--${spec.color}`,
+                      { 'is-selected': activeSpecimenId === spec.id },
+                    ]"
+                    @mouseenter="activeSpecimenId = spec.id"
+                    @focus="activeSpecimenId = spec.id"
+                    @click="activeSpecimenId = spec.id"
+                    @keydown.enter.prevent="activeSpecimenId = spec.id"
+                    @keydown.space.prevent="activeSpecimenId = spec.id"
+                  >
+                    <!-- Simulated Live Reticle Pill -->
+                    <div class="inspector-specimen-reticle-tag">
+                      <span class="font-weight-medium">{{ spec.componentName }}</span>
+                      <span class="opacity-80">·</span>
+                      <span>{{ spec.statusLabel }}</span>
+                    </div>
+
+                    <div class="d-flex align-center justify-space-between gap-2 mb-3 pt-1">
+                      <span class="text-caption text-medium-emphasis">{{ spec.categoryLabel }}</span>
+                      <span class="inspector-mono-pill">{{ spec.sourceLoc.split('/').pop() }}</span>
+                    </div>
+
+                    <!-- Miniature UI Artifact Preview per Status -->
+                    <div class="inspector-artifact-stage rounded pa-3 d-flex align-center justify-center">
+                      <VBtn
+                        v-if="spec.id === 'sesuai'"
+                        color="primary"
+                        size="small"
+                        prepend-icon="ri-check-line"
+                        tabindex="-1"
+                      >
+                        Save changes
+                      </VBtn>
+
+                      <span
+                        v-else-if="spec.id === 'penyimpangan'"
+                        class="mock-raw-html-btn text-body-2"
+                      >
+                        Submit raw HTML
+                      </span>
+
+                      <VBtn
+                        v-else-if="spec.id === 'verifikasi'"
+                        variant="outlined"
+                        color="info"
+                        size="small"
+                        prepend-icon="ri-download-2-line"
+                        tabindex="-1"
+                      >
+                        Export CSV
+                      </VBtn>
+
+                      <div
+                        v-else
+                        class="mock-mini-table w-100 text-caption"
+                      >
+                        <div class="mock-mini-table__head d-flex justify-space-between px-2 py-1 font-weight-medium">
+                          <span>STUDENT</span>
+                          <span>STATUS</span>
+                        </div>
+                        <div class="d-flex justify-space-between align-center px-2 py-1">
+                          <span class="text-high-emphasis">Alya Putri</span>
+                          <VChip size="x-small" color="success" variant="tonal">Active</VChip>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </VCol>
+
+              <!-- Live Synced HUD Panel -->
+              <VCol cols="12" lg="5" class="inspector-readout bg-surface pa-5 pa-md-6">
+                <div class="d-flex flex-column gap-3 h-100 justify-space-between">
+                  <div class="d-flex flex-column gap-3">
+                    <div class="d-flex align-start justify-space-between gap-2">
+                      <div>
+                        <div class="d-flex align-center flex-wrap gap-2">
+                          <span class="text-h5 font-weight-medium text-high-emphasis">
+                            {{ activeSpecimen.componentName }}
+                          </span>
+                          <VChip :color="activeSpecimen.color" variant="tonal" size="small">
+                            <VIcon start :icon="activeSpecimen.icon" size="14" aria-hidden="true" />
+                            {{ activeSpecimen.statusLabel }}
+                          </VChip>
+                        </div>
+                        <div class="text-caption text-medium-emphasis mt-1 d-flex align-center flex-wrap gap-1">
+                          <span>{{ activeSpecimen.categoryLabel }}</span>
+                          <span>·</span>
+                          <span class="inspector-mono-pill">{{ activeSpecimen.sourceLoc }}</span>
+                        </div>
+                      </div>
+                      <VChip size="x-small" color="secondary" variant="tonal">
+                        HUD preview
+                      </VChip>
+                    </div>
+
+                    <!-- Ancestor Breadcrumb -->
+                    <div class="d-flex align-center flex-wrap gap-1 text-caption text-medium-emphasis">
+                      <span>Hierarchy:</span>
+                      <template v-for="(anc, idx) in activeSpecimen.ancestors" :key="anc">
+                        <span
+                          :class="idx === activeSpecimen.ancestors.length - 1 ? 'text-high-emphasis font-weight-medium' : 'inspector-ancestor-pill'"
+                        >
+                          {{ anc }}
+                        </span>
+                        <span v-if="idx < activeSpecimen.ancestors.length - 1" aria-hidden="true">/</span>
+                      </template>
+                    </div>
+
+                    <VDivider />
+
+                    <!-- Rule Evaluation Box -->
+                    <div
+                      class="inspector-finding-box pa-3 rounded"
+                      :class="`inspector-finding-box--${activeSpecimen.color}`"
+                    >
+                      <div class="d-flex align-start justify-space-between gap-2 mb-1">
+                        <span class="text-body-2 font-weight-medium text-high-emphasis">
+                          {{ activeSpecimen.ruleTitle }}
+                        </span>
+                        <VChip size="x-small" :color="activeSpecimen.color" variant="tonal" class="flex-shrink-0">
+                          {{ activeSpecimen.impactLabel }}
+                        </VChip>
+                      </div>
+                      <div class="text-caption text-medium-emphasis mb-2">
+                        <span class="inspector-mono-pill">{{ activeSpecimen.evidence }}</span>
+                        <span class="mx-1">·</span>
+                        <span>{{ activeSpecimen.ruleRef }}</span>
+                      </div>
+                      <p class="text-body-2 text-medium-emphasis mb-0">
+                        {{ activeSpecimen.recommendation }}
+                      </p>
+                    </div>
+
+                    <!-- Computed Tokens & Props -->
+                    <div class="d-flex flex-column gap-1 text-caption">
+                      <div>
+                        <span class="text-medium-emphasis">Typography:</span>
+                        <span class="text-high-emphasis ms-1">{{ activeSpecimen.typographyToken }}</span>
+                      </div>
+                      <div>
+                        <span class="text-medium-emphasis">Geometry:</span>
+                        <span class="text-high-emphasis ms-1">{{ activeSpecimen.geometryToken }}</span>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-1">
+                      <VChip
+                        v-for="prop in activeSpecimen.propsList"
+                        :key="prop.label"
+                        size="x-small"
+                        :color="prop.isDefault ? 'secondary' : 'primary'"
+                        variant="tonal"
+                      >
+                        {{ prop.label }}
+                        <span v-if="prop.isDefault" class="ms-1 opacity-70">(default)</span>
+                      </VChip>
+                    </div>
+                  </div>
+
+                  <div class="d-flex align-center justify-space-between flex-wrap gap-2 pt-3 border-t">
+                    <span class="text-caption text-medium-emphasis">
+                      Pairs with AI static source audit
+                    </span>
+                    <VBtn
+                      size="small"
+                      variant="tonal"
+                      color="primary"
+                      prepend-icon="ri-file-copy-line"
+                      @click="copySpecimenPrompt"
+                    >
+                      Copy sample prompt
+                    </VBtn>
+                  </div>
+                </div>
+              </VCol>
+            </VRow>
+          </VCard>
+
+          <!-- 3-Column Horizontal Workflow Rail -->
+          <VRow>
+            <VCol
+              v-for="item in inspectorWorkflowCards"
+              :key="item.step"
+              cols="12"
+              md="4"
+            >
+              <VCard
+                variant="outlined"
+                class="bg-surface inspector-workflow-card"
+                :elevation="0"
+                height="100%"
+              >
+                <VCardText class="pa-5 d-flex flex-column gap-3">
+                  <div class="d-flex align-center justify-space-between gap-2">
+                    <div class="d-flex align-center gap-3">
+                      <VAvatar color="primary" variant="tonal" rounded size="36" aria-hidden="true">
+                        <VIcon :icon="item.icon" size="18" />
+                      </VAvatar>
+                      <span class="text-caption font-weight-medium text-primary">STEP {{ item.step }}</span>
+                    </div>
+                    <span class="inspector-mono-pill text-caption">{{ item.shortcut }}</span>
+                  </div>
+                  <div>
+                    <h3 class="text-h5 font-weight-medium mb-1">{{ item.title }}</h3>
+                    <p class="text-body-2 text-medium-emphasis mb-0 landing-pretty-copy">{{ item.description }}</p>
+                  </div>
                 </VCardText>
               </VCard>
             </VCol>
@@ -724,6 +1192,174 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
 
 .quick-setup { scroll-margin-block-start: 80px; }
 #skills { scroll-margin-block-start: 80px; }
+#inspector { scroll-margin-block-start: 80px; }
+
+.inspector-workbench,
+.inspector-workflow-card {
+  border-radius: 12px !important;
+}
+
+.inspector-lens-chip {
+  cursor: pointer;
+}
+
+.inspector-mono-pill {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  background-color: rgba(var(--v-theme-on-surface), 0.06);
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.inspector-canvas {
+  background-color: rgb(var(--v-theme-background));
+  background-image: radial-gradient(rgba(var(--v-theme-on-surface), 0.1) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.inspector-readout {
+  border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+
+  @media (min-width: 1280px) {
+    border-block-start: 0;
+    border-inline-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+}
+
+.inspector-specimen-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 20px;
+  padding-block-start: 8px;
+
+  @media (min-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.inspector-specimen-card {
+  position: relative;
+  border-radius: 10px;
+  border: 1.5px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  cursor: pointer;
+  transition:
+    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+.inspector-specimen-card--success { --specimen-rgb: var(--v-theme-success); }
+.inspector-specimen-card--error { --specimen-rgb: var(--v-theme-error); }
+.inspector-specimen-card--warning { --specimen-rgb: var(--v-theme-warning); }
+.inspector-specimen-card--info { --specimen-rgb: var(--v-theme-info); }
+
+.inspector-specimen-card.is-selected {
+  border-color: rgb(var(--specimen-rgb));
+  box-shadow: 0 0 0 3px rgba(var(--specimen-rgb), 0.12);
+}
+
+.inspector-specimen-reticle-tag {
+  position: absolute;
+  inset-block-start: -11px;
+  inset-inline-start: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 1px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background-color: rgb(var(--specimen-rgb));
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 18px;
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.inspector-specimen-card.is-selected .inspector-specimen-reticle-tag {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.inspector-artifact-stage {
+  min-block-size: 76px;
+  background-color: rgb(var(--v-theme-background));
+  border: 1px dashed rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.mock-raw-html-btn {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 6px;
+  padding-inline: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.28);
+  background-color: rgba(var(--v-theme-on-surface), 0.04);
+  font-family: system-ui, sans-serif;
+}
+
+.mock-mini-table {
+  border-radius: 6px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background-color: rgb(var(--v-theme-surface));
+  overflow: hidden;
+}
+
+.mock-mini-table__head {
+  background-color: rgba(var(--v-theme-on-surface), 0.04);
+  border-block-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.inspector-ancestor-pill {
+  padding-block: 1px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  color: rgb(var(--v-theme-primary));
+  background-color: rgba(var(--v-theme-primary), 0.08);
+}
+
+.inspector-finding-box {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background-color: rgba(var(--v-theme-on-surface), 0.02);
+}
+
+.inspector-finding-box--success { border-inline-start: 3px solid rgb(var(--v-theme-success)); }
+.inspector-finding-box--error { border-inline-start: 3px solid rgb(var(--v-theme-error)); }
+.inspector-finding-box--warning { border-inline-start: 3px solid rgb(var(--v-theme-warning)); }
+.inspector-finding-box--info { border-inline-start: 3px solid rgb(var(--v-theme-info)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-specimen-card,
+  .inspector-specimen-reticle-tag {
+    transition: none !important;
+    transform: none !important;
+  }
+}
 .skill-description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -734,9 +1370,6 @@ const searchGroups = computed(() => filterCatalog(headerSearch.value))
 .setup-step { display: flex; align-items: flex-start; gap: 16px; }
 .setup-prompt-card { border-radius: 12px; }
 .setup-prompt { background: rgb(var(--v-theme-background)); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-
-.landing-search { text-transform: none; }
-.landing-search-results { max-block-size: min(50vh, 420px); overflow-y: auto; }
 
 .landing-nav-link {
   position: relative;

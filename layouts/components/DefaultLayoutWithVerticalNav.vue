@@ -1,20 +1,27 @@
 <script lang="ts" setup>
-import mainNavItems, { bottomNavItems } from '@/navigation/vertical'
+import { appNavItems, bottomNavItems, kitNavItems } from '@/navigation/vertical'
 import { themeConfig } from '@themeConfig'
 
 // Components
+import DesignSystemThemeStage from '@/layouts/components/DesignSystemThemeStage.vue'
 import NavBarNotifications from '@/layouts/components/NavBarNotifications.vue'
+import NavbarDesignSystemSearch from '@/layouts/components/NavbarDesignSystemSearch.vue'
+import NavbarDesignSystemThemeSwitcher from '@/layouts/components/NavbarDesignSystemThemeSwitcher.vue'
+import NavbarKitSwitcher from '@/layouts/components/NavbarKitSwitcher.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import NavBarI18n from '@core/components/I18n.vue'
 
 // @layouts plugin
 import { VerticalNavLayout } from '@layouts'
+
+const { showKit, isKitRoute } = useKitMode()
+const activeNavItems = computed(() => (showKit && isKitRoute.value ? kitNavItems : appNavItems))
 </script>
 
 <template>
   <VerticalNavLayout
-    :nav-items="mainNavItems"
+    :nav-items="activeNavItems"
     :bottom-nav-items="bottomNavItems"
   >
     <!-- 👉 navbar -->
@@ -34,26 +41,16 @@ import { VerticalNavLayout } from '@layouts'
           v-if="themeConfig.app.i18n.enable && themeConfig.app.i18n.langConfig?.length"
           :languages="themeConfig.app.i18n.langConfig"
         />
-        <VBtn
-          to="/create"
-          size="small"
-          variant="tonal"
-          color="primary"
-          prepend-icon="ri-equalizer-2-line"
-          class="me-2 d-none d-sm-inline-flex"
-        >
-          Create
-        </VBtn>
-        <IconBtn
-          to="/create"
-          class="me-1 d-sm-none"
-          aria-label="Create design system"
-        >
-          <VIcon
-            icon="ri-equalizer-2-line"
-            aria-hidden="true"
-          />
-        </IconBtn>
+        <NavbarDesignSystemSearch
+          v-if="showKit && isKitRoute"
+          compact
+          class="me-2"
+        />
+        <NavbarKitSwitcher v-if="showKit" />
+        <NavbarDesignSystemThemeSwitcher
+          v-if="showKit && isKitRoute"
+          class="me-1"
+        />
         <NavbarThemeSwitcher class="me-2" />
         <NavBarNotifications class="me-2" />
 
@@ -62,7 +59,9 @@ import { VerticalNavLayout } from '@layouts'
     </template>
 
     <!-- 👉 Pages -->
-    <slot />
+    <DesignSystemThemeStage :enabled="showKit && isKitRoute">
+      <slot />
+    </DesignSystemThemeStage>
 
     <!-- 👉 Footer -->
     <template #footer>

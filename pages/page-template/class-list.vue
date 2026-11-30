@@ -194,11 +194,11 @@ const statusColor = (value: ClassExample['status']) => value === 'Active' ? 'suc
         </div>
       </template>
     </UiTableView>
-    <VDialog v-model="scheduleOpen" max-width="480">
-      <VCard title="Class schedule">
-        <DialogCloseBtn aria-label="Close dialog" @click="scheduleOpen = false" />
-        <VDivider />
-        <VCardText class="pt-5 d-flex flex-column gap-3">
+    <VDialog v-model="scheduleOpen" aria-labelledby="class-schedule-title">
+      <VCard>
+        <DialogCloseBtn @click="scheduleOpen = false" />
+        <VCardTitle id="class-schedule-title">Class schedule</VCardTitle>
+        <VCardText class="d-flex flex-column gap-3">
           <div>
             <p class="text-caption text-medium-emphasis mb-1">Class</p>
             <p class="text-body-1 font-weight-medium text-high-emphasis mb-0">{{ scheduleItem?.name }} · {{ scheduleItem?.program }}</p>
@@ -208,10 +208,8 @@ const statusColor = (value: ClassExample['status']) => value === 'Active' ? 'suc
             <p class="text-body-1 font-weight-medium text-primary mb-0">{{ scheduleItem?.scheduleDetail }}</p>
           </div>
         </VCardText>
-        <VDivider />
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn @click="scheduleOpen = false">Close</VBtn>
+        <VCardActions>
+          <VBtn color="primary" @click="scheduleOpen = false">Close</VBtn>
         </VCardActions>
       </VCard>
     </VDialog>

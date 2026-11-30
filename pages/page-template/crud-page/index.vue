@@ -382,38 +382,34 @@ const remove = () => {
       </template>
     </UiTableView>
 
-    <VDialog v-model="dialog" max-width="520">
-      <VCard :title="editingId ? 'Edit student' : 'Add student'">
-        <DialogCloseBtn aria-label="Close dialog" @click="dialog = false" />
-        <VDivider />
-        <VForm v-model="formValid" @submit.prevent="save">
-          <VCardText class="pt-5 d-flex flex-column gap-4">
+    <VDialog v-model="dialog" max-width="520" aria-labelledby="crud-student-dialog-title">
+      <VForm v-model="formValid" @submit.prevent="save">
+        <VCard>
+          <DialogCloseBtn @click="dialog = false" />
+          <VCardTitle id="crud-student-dialog-title">{{ editingId ? 'Edit student' : 'Add student' }}</VCardTitle>
+          <VCardText class="d-flex flex-column gap-4">
             <VTextField v-model="form.name" label="Name" :rules="[requiredValidator]" />
             <VTextField v-model="form.username" label="Username" :rules="[requiredValidator]" />
             <VTextField v-model="form.phone" label="Phone number" :rules="[requiredValidator]" />
             <VSelect v-model="form.status" label="Status" :items="['Active', 'Inactive']" />
           </VCardText>
-          <VDivider />
-          <VCardActions class="pa-4">
-            <VSpacer />
-            <VBtn variant="outlined" @click="dialog = false">Cancel</VBtn>
-            <VBtn type="submit" :disabled="!formValid">Save</VBtn>
+          <VCardActions>
+            <VBtn color="secondary" variant="outlined" @click="dialog = false">Cancel</VBtn>
+            <VBtn color="primary" type="submit" :disabled="!formValid">Save</VBtn>
           </VCardActions>
-        </VForm>
-      </VCard>
+        </VCard>
+      </VForm>
     </VDialog>
 
-    <VDialog v-model="deleteDialog" max-width="480">
-      <VCard title="Delete student?">
-        <DialogCloseBtn aria-label="Close dialog" @click="deleteDialog = false" />
-        <VDivider />
-        <VCardText class="pt-5">
+    <VDialog v-model="deleteDialog" aria-labelledby="crud-delete-student-title">
+      <VCard>
+        <DialogCloseBtn @click="deleteDialog = false" />
+        <VCardTitle id="crud-delete-student-title">Delete student?</VCardTitle>
+        <VCardText>
           Remove {{ deleting?.name }} from this demo? This cannot be undone.
         </VCardText>
-        <VDivider />
-        <VCardActions class="pa-4">
-          <VSpacer />
-          <VBtn variant="outlined" @click="deleteDialog = false">Cancel</VBtn>
+        <VCardActions>
+          <VBtn color="secondary" variant="outlined" @click="deleteDialog = false">Cancel</VBtn>
           <VBtn color="error" @click="remove">Delete</VBtn>
         </VCardActions>
       </VCard>

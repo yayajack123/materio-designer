@@ -1,6 +1,32 @@
 import { fileURLToPath } from 'node:url'
 import vuetify from 'vite-plugin-vuetify'
 import svgLoader from 'vite-svg-loader'
+import {
+  createDsTemplateNodeTransform,
+  shouldEnableDsInspector,
+  viteDsComponentMetaPlugin,
+} from './plugins/ds-inspector/vite-ds-meta'
+
+const projectRootDir = fileURLToPath(new URL('.', import.meta.url))
+const enableDsInspector = shouldEnableDsInspector(process.env)
+
+function shouldEnableKit(env: NodeJS.ProcessEnv = process.env): boolean {
+  const explicit = env.NUXT_PUBLIC_SHOW_KIT?.trim().toLowerCase()
+  if (explicit === 'false' || explicit === '0')
+    return false
+  if (explicit === 'true' || explicit === '1')
+    return true
+
+  const appEnv = (env.APP_ENV || '').trim().toLowerCase()
+  if (['development', 'dev', 'staging', 'preview'].includes(appEnv))
+    return true
+  if (appEnv === 'production')
+    return false
+
+  return env.NODE_ENV !== 'production'
+}
+
+const enableKit = shouldEnableKit(process.env)
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -31,6 +57,8 @@ export default defineNuxtConfig({
       apiBaseUrl: process.env.API_BASE_URL || '',
       sanctumBaseUrl: process.env.SANCTUM_BASE_URL || '',
       authEnabled: process.env.AUTH_ENABLED === 'true',
+      dsInspector: enableDsInspector,
+      showKit: enableKit,
     }
   },
 
@@ -53,7 +81,65 @@ export default defineNuxtConfig({
     dirs: ['./@core/utils', './@core/composable/', './plugins/*/composables/*'],
   },
 
-  hooks: {},
+  hooks: {
+    'pages:extend'(pages) {
+      if (enableKit)
+        return
+
+      const excludedPrefixes = [
+        '/design-system',
+        '/components',
+        '/page-template',
+        '/create',
+        '/themes',
+        '/landing',
+        '/daily-journal',
+        '/marketing',
+        '/meeting-journal',
+        '/students',
+      ]
+
+      const excludedExactPaths = new Set([
+        '/account',
+        '/assessments',
+        '/attendance',
+        '/attendance-detail',
+        '/classes',
+        '/course',
+        '/dashboard-teacher',
+        '/event',
+        '/my-attendance',
+        '/permission',
+        '/reports',
+        '/role',
+        '/schedule',
+        '/student-detail',
+        '/student-meeting-journal',
+        '/student-session-detail',
+        '/student-session-history',
+        '/user',
+        '/user-variant-2',
+      ])
+
+      const isExcluded = (path: string) =>
+        excludedExactPaths.has(path)
+        || excludedPrefixes.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
+
+      const filterPages = (routes: typeof pages) => {
+        for (let i = routes.length - 1; i >= 0; i--) {
+          const route = routes[i]
+          if (isExcluded(route.path)) {
+            routes.splice(i, 1)
+            continue
+          }
+          if (route.children?.length)
+            filterPages(route.children)
+        }
+      }
+
+      filterPages(pages)
+    },
+  },
 
   experimental: {
     typedPages: true,
@@ -88,11 +174,15 @@ export default defineNuxtConfig({
   vue: {
     compilerOptions: {
       isCustomElement: tag => tag === 'swiper-container' || tag === 'swiper-slide' || tag === 'lord-icon',
+      nodeTransforms: enableDsInspector ? [createDsTemplateNodeTransform(projectRootDir)] : [],
     },
   },
 
   vite: {
-    define: { 'process.env': {} },
+    define: {
+      'process.env': {},
+      ...(enableDsInspector ? { __VUE_PROD_DEVTOOLS__: true } : {}),
+    },
 
     resolve: {
       alias: {
@@ -123,6 +213,7 @@ export default defineNuxtConfig({
           configFile: 'assets/styles/variables/_vuetify.scss',
         },
       }),
+      ...(enableDsInspector ? [viteDsComponentMetaPlugin(projectRootDir)] : []),
     ],
   },
   build: {

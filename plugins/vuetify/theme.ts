@@ -62,8 +62,36 @@ const mixHexColors = (color: string, target: string, amount: number) => {
   return `#${channels.join('')}`
 }
 
-export const getBrandThemeColors = (value: string) => {
-  const primary = normalizeHexColor(value)
+const getRelativeLuminance = (hex: string) => {
+  const clean = normalizeHexColor(hex).slice(1)
+  const [r, g, b] = [0, 2, 4].map(index => {
+    const channel = Number.parseInt(clean.slice(index, index + 2), 16) / 255
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export const getBrandThemeColors = (value: string, isDark = false) => {
+  const basePrimary = normalizeHexColor(value)
+
+  // Dark brand colors (e.g. Graphite #27272A) become invisible on dark surfaces;
+  // invert to high-contrast zinc-100 primary with dark foreground in dark mode.
+  if (isDark && getRelativeLuminance(basePrimary) < 0.12) {
+    return {
+      'primary': '#F4F4F5',
+      'on-primary': '#18181B',
+      'primary-darken-1': '#E4E4E7',
+      'primary-light': '#FFFFFF',
+      'primary-main': '#F4F4F5',
+      'primary-dark': '#E4E4E7',
+      'primary-400': '#FFFFFF',
+      'primary-500': '#F4F4F5',
+      'primary-600': '#E4E4E7',
+    }
+  }
+
+  const primary = basePrimary
   const light = mixHexColors(primary, '#FFFFFF', 0.24)
   const dark = mixHexColors(primary, '#000000', 0.24)
 

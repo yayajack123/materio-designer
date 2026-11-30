@@ -1,9 +1,29 @@
 <script setup lang="ts">
 import UiTableView from '@/components/ui/UiTableView.vue'
+import DocPageLayout from '@/components/design-system/DocPageLayout.vue'
+import DocSection from '@/components/design-system/DocSection.vue'
 import { useTheme } from 'vuetify'
 
 const props = defineProps<{ section: 'typography' | 'colors' | 'components' }>()
 const activeTab = computed(() => props.section)
+const { activeFont } = useDesignSystemTheme()
+const activeFontDisplayName = computed(() =>
+  activeFont.value.id === 'poppins' ? 'Poppins' : activeFont.value.label,
+)
+const activeFontShortStack = computed(() => `"${activeFontDisplayName.value}", sans-serif`)
+const typographySections = [
+  { id: 'font-family', title: 'Font family' },
+  { id: 'typography-tokens', title: 'Typography tokens' },
+  { id: 'token-reference', title: 'Token reference' },
+  { id: 'live-preview', title: 'Live preview' },
+]
+const colorSections = [
+  { id: 'brand-primary', title: 'Brand primary' },
+  { id: 'opacity-tokens', title: 'Opacity tokens' },
+  { id: 'semantic-colors', title: 'Semantic colors' },
+  { id: 'grey-palette', title: 'Grey palette' },
+  { id: 'surface-background', title: 'Surface and background' },
+]
 const sectionTitle = computed(() => ({ typography: 'Typography', colors: 'Color System', components: 'Component' })[props.section])
 const sectionDescription = computed(() => ({
   typography: 'Font family, text styles, and typography tokens.',
@@ -49,10 +69,25 @@ const opacityTokens = computed(() => {
 })
 
 const semanticColors = [
-  { token: 'success', light: '#56CA00', dark: '#56CA00', desc: 'Success indicators' },
-  { token: 'info', light: '#16B1FF', dark: '#16B1FF', desc: 'Informational highlights' },
-  { token: 'warning', light: '#FFB400', dark: '#FFB400', desc: 'Warning alerts' },
-  { token: 'error', light: '#FF4C51', dark: '#FF4C51', desc: 'Error states' },
+  { token: 'success', light: '#56CA00', dark: '#56CA00', darken: '#4DB600', onColor: '#FFFFFF', tonal: '#56CA001F', desc: 'Success indicators' },
+  { token: 'info', light: '#16B1FF', dark: '#16B1FF', darken: '#149FE6', onColor: '#FFFFFF', tonal: '#16B1FF1F', desc: 'Informational highlights' },
+  { token: 'warning', light: '#FFB400', dark: '#FFB400', darken: '#E6A200', onColor: '#FFFFFF', tonal: '#FFB4001F', desc: 'Warning alerts' },
+  { token: 'error', light: '#FF4C51', dark: '#FF4C51', darken: '#E64449', onColor: '#FFFFFF', tonal: '#FF4C511F', desc: 'Error / danger states' },
+]
+
+const semanticDerivatives = [
+  { group: 'Success', token: 'success', hex: '#56CA00', usage: 'Base success indicators, borders, chips' },
+  { group: 'Success', token: 'success-darken-1', hex: '#4DB600', usage: 'Hover / active darken state for success' },
+  { group: 'Success', token: 'on-success', hex: '#FFFFFF', usage: 'Foreground text/icon on success' },
+  { group: 'Info', token: 'info', hex: '#16B1FF', usage: 'Informational banners, badges, highlights' },
+  { group: 'Info', token: 'info-darken-1', hex: '#149FE6', usage: 'Hover / active darken state for info' },
+  { group: 'Info', token: 'on-info', hex: '#FFFFFF', usage: 'Foreground text/icon on info' },
+  { group: 'Warning', token: 'warning', hex: '#FFB400', usage: 'Warning alerts and intermediate states' },
+  { group: 'Warning', token: 'warning-darken-1', hex: '#E6A200', usage: 'Hover / active darken state for warning' },
+  { group: 'Warning', token: 'on-warning', hex: '#FFFFFF', usage: 'Foreground text/icon on warning' },
+  { group: 'Danger / Error', token: 'error', hex: '#FF4C51', usage: 'Destructive actions, validation errors' },
+  { group: 'Danger / Error', token: 'error-darken-1', hex: '#E64449', usage: 'Hover / active darken state for error' },
+  { group: 'Danger / Error', token: 'on-error', hex: '#FFFFFF', usage: 'Foreground text/icon on error' },
 ]
 
 const greyPalette = [
@@ -163,37 +198,28 @@ const resetReviewFilters = () => {
 </script>
 
 <template>
-  <section>
-    <!-- Page Header -->
-    <div class="mb-5">
-      <h1 class="text-h4 font-weight-medium text-high-emphasis">
-        {{ sectionTitle }}
-      </h1>
-      <p class="text-body-1 text-medium-emphasis mb-0">
-        {{ sectionDescription }}
-      </p>
-    </div>
+    <!-- ════════════════════════════════ TYPOGRAPHY ════════════════════════════════ -->
+    <DocPageLayout
+      v-if="activeTab === 'typography'"
+      :title="sectionTitle"
+      :description="sectionDescription"
+      :sections="typographySections"
+    >
+      <DocSection
+        id="font-family"
+        title="Font family"
+        :description="`${activeFontDisplayName} is applied globally with system-specific fallbacks.`"
+      >
+        <div class="border rounded-lg pa-6">
+          <div class="text-h3 text-high-emphasis mb-2">
+            {{ activeFontDisplayName }}
+          </div>
+          <code class="code-inline">{{ activeFontShortStack }}</code>
+        </div>
+      </DocSection>
 
-
-    <!-- ════════════════════════════════ TYPOGRAPHY TAB ════════════════════════════════ -->
-    <VCard v-if="activeTab === 'typography'">
-      <VCardText class="pa-6">
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-2">
-          Font Family
-        </h5>
-        <p class="text-body-1 text-medium-emphasis mb-6">
-          <code class="code-inline">"Poppins", sans-serif</code>
-          — applied globally with system-specific fallbacks.
-        </p>
-
-        <VDivider class="mb-6" />
-
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Typography Tokens
-        </h5>
-
-        <!-- Preview Cards -->
-        <VRow class="mb-6">
+      <DocSection id="typography-tokens" title="Typography tokens" description="Each token maps to a Vuetify utility class.">
+        <VRow>
           <VCol
             v-for="t in typographyTokens"
             :key="t.token"
@@ -201,36 +227,27 @@ const resetReviewFilters = () => {
             sm="6"
             lg="4"
           >
-            <VCard
-              variant="outlined"
-              class="typo-card"
-            >
-              <VCardText class="pa-4">
-                <div
-                  :class="t.class"
-                  class="font-weight-medium text-high-emphasis mb-1"
-                >
-                  {{ t.token === 'button' ? 'Button Text' : t.token === 'overline' ? 'OVERLINE TEXT' : 'AaBbCc 123' }}
-                </div>
-                <div class="text-caption text-medium-emphasis">
-                  <span class="font-weight-medium">{{ t.class }}</span>
-                  <span class="mx-1">•</span>
-                  {{ t.size }}
-                  <span class="mx-1">•</span>
-                  Weight: {{ t.weight }}
-                </div>
-              </VCardText>
-            </VCard>
+            <div class="typo-card border rounded-lg pa-4 h-100">
+              <div
+                :class="t.class"
+                class="font-weight-medium text-high-emphasis mb-1"
+              >
+                {{ t.token === 'button' ? 'Button Text' : t.token === 'overline' ? 'OVERLINE TEXT' : 'AaBbCc 123' }}
+              </div>
+              <div class="text-caption text-medium-emphasis">
+                <span class="font-weight-medium">{{ t.class }}</span>
+                <span class="mx-1">•</span>
+                {{ t.size }}
+                <span class="mx-1">•</span>
+                Weight: {{ t.weight }}
+              </div>
+            </div>
           </VCol>
         </VRow>
+      </DocSection>
 
-        <VDivider class="mb-6" />
-
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-              Token Reference Table
-            </h5>
-
-        <div class="table-responsive">
+      <DocSection id="token-reference" title="Token reference">
+        <div class="table-responsive border rounded-lg">
           <VTable class="typo-table">
             <thead>
               <tr>
@@ -259,13 +276,9 @@ const resetReviewFilters = () => {
             </tbody>
           </VTable>
         </div>
+      </DocSection>
 
-        <VDivider class="my-6" />
-
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Live Preview
-        </h5>
-
+      <DocSection id="live-preview" title="Live preview">
         <div class="d-flex flex-column gap-4">
           <div
             v-for="t in typographyTokens.slice(0, 9)"
@@ -280,21 +293,21 @@ const resetReviewFilters = () => {
             </span>
           </div>
         </div>
-      </VCardText>
-    </VCard>
+      </DocSection>
+    </DocPageLayout>
 
-    <!-- ════════════════════════════════ COLOR SYSTEM TAB ════════════════════════════════ -->
-    <VCard v-if="activeTab === 'colors'">
-      <VCardText class="pa-6">
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-2">
-          Brand Primary Palette
-        </h5>
-        <p class="text-body-1 text-medium-emphasis mb-5">
+    <!-- ════════════════════════════════ COLOR SYSTEM ════════════════════════════════ -->
+    <DocPageLayout
+      v-else-if="activeTab === 'colors'"
+      :title="sectionTitle"
+      :description="sectionDescription"
+      :sections="colorSections"
+    >
+      <DocSection id="brand-primary" title="Brand primary palette">
+        <template #description>
           Brand palette from <code class="code-inline">NUXT_PUBLIC_BRAND_PRIMARY</code>.
-        </p>
-
-        <!-- Primary Palette Swatches -->
-        <VRow class="mb-6">
+        </template>
+        <VRow>
           <VCol
             v-for="c in primaryPalette"
             :key="c.token"
@@ -303,27 +316,22 @@ const resetReviewFilters = () => {
             md="3"
             lg="2"
           >
-            <VCard variant="outlined" class="swatch-card">
+            <div class="swatch-card border rounded-lg">
               <div
                 class="swatch-rect"
                 :style="{ backgroundColor: c.light }"
               />
-              <VCardText class="pa-2 text-center">
+              <div class="pa-2 text-center">
                 <div class="text-caption font-weight-medium text-high-emphasis">{{ c.token }}</div>
                 <div class="text-caption text-medium-emphasis">{{ c.light }}</div>
-              </VCardText>
-            </VCard>
+              </div>
+            </div>
           </VCol>
         </VRow>
+      </DocSection>
 
-        <VDivider class="mb-6" />
-
-        <!-- Opacity / Reference Tokens -->
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Opacity / Reference Tokens
-        </h5>
-
-        <VRow class="mb-6">
+      <DocSection id="opacity-tokens" title="Opacity and reference tokens">
+        <VRow>
           <VCol
             v-for="o in opacityTokens"
             :key="o.token"
@@ -332,29 +340,24 @@ const resetReviewFilters = () => {
             md="4"
             lg="3"
           >
-            <VCard variant="outlined" class="swatch-card">
+            <div class="swatch-card border rounded-lg">
               <div
                 class="swatch-rect d-flex align-center justify-center"
                 :style="{ backgroundColor: o.value }"
               >
                 <span class="text-caption font-weight-medium" style="color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5);">{{ o.opacity }}</span>
               </div>
-              <VCardText class="pa-2 text-center">
+              <div class="pa-2 text-center">
                 <div class="text-caption font-weight-medium text-high-emphasis">{{ o.token }}</div>
                 <div class="text-caption text-medium-emphasis">{{ o.value }}</div>
                 <div class="text-caption text-medium-emphasis">{{ o.desc }}</div>
-              </VCardText>
-            </VCard>
+              </div>
+            </div>
           </VCol>
         </VRow>
+      </DocSection>
 
-        <VDivider class="mb-6" />
-
-        <!-- Semantic Colors -->
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Semantic Colors
-        </h5>
-
+      <DocSection id="semantic-colors" title="Semantic colors">
         <VRow class="mb-6">
           <VCol
             v-for="c in semanticColors"
@@ -363,67 +366,104 @@ const resetReviewFilters = () => {
             sm="6"
             md="3"
           >
-            <VCard variant="outlined" class="swatch-card">
+            <div class="swatch-card border rounded-lg">
               <div
                 class="swatch-rect"
                 :style="{ backgroundColor: c.light }"
               />
-              <VCardText class="pa-2 text-center">
+              <div class="pa-2 text-center">
                 <div class="text-caption font-weight-medium text-high-emphasis">{{ c.token }}</div>
                 <div class="text-caption text-medium-emphasis">{{ c.light }}</div>
                 <div class="text-caption text-medium-emphasis">{{ c.desc }}</div>
-              </VCardText>
-            </VCard>
+              </div>
+              <div class="d-flex border-t">
+                <div
+                  class="flex-grow-1 pa-1 text-center"
+                  :style="{ backgroundColor: c.darken, color: c.onColor }"
+                >
+                  <div class="text-caption">darken-1</div>
+                </div>
+                <div
+                  class="flex-grow-1 pa-1 text-center"
+                  :style="{ backgroundColor: c.tonal }"
+                >
+                  <div class="text-caption text-high-emphasis">tonal 12%</div>
+                </div>
+              </div>
+            </div>
           </VCol>
         </VRow>
 
-        <VDivider class="mb-6" />
-
-        <!-- Grey Palette -->
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Grey Palette
-        </h5>
-
-        <VTable class="color-table mb-6">
-          <thead>
-            <tr>
-              <th class="font-weight-medium text-high-emphasis">Token</th>
-              <th class="font-weight-medium text-high-emphasis">Light</th>
-              <th class="font-weight-medium text-high-emphasis">Dark</th>
-              <th class="font-weight-medium text-high-emphasis">Preview</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="g in greyPalette"
-              :key="g.token"
-            >
-              <td class="font-weight-medium text-high-emphasis">{{ g.token }}</td>
-              <td><code class="code-inline">{{ g.light }}</code></td>
-              <td><code class="code-inline">{{ g.dark }}</code></td>
-              <td>
-                <div class="d-flex gap-2">
+        <div class="table-responsive border rounded-lg">
+          <VTable class="color-table">
+            <thead>
+              <tr>
+                <th class="font-weight-medium text-high-emphasis">Group</th>
+                <th class="font-weight-medium text-high-emphasis">Token</th>
+                <th class="font-weight-medium text-high-emphasis">Hex</th>
+                <th class="font-weight-medium text-high-emphasis">Preview</th>
+                <th class="font-weight-medium text-high-emphasis">Usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in semanticDerivatives"
+                :key="item.token"
+              >
+                <td class="text-medium-emphasis">{{ item.group }}</td>
+                <td><code class="code-inline">{{ item.token }}</code></td>
+                <td><code class="code-inline">{{ item.hex }}</code></td>
+                <td>
                   <div
                     class="swatch-mini"
-                    :style="{ backgroundColor: g.light, border: '1px solid rgba(var(--v-theme-on-surface), 0.12)' }"
+                    :style="{ backgroundColor: item.hex, border: '1px solid rgba(var(--v-theme-on-surface), 0.12)' }"
                   />
-                  <div
-                    class="swatch-mini"
-                    :style="{ backgroundColor: g.dark }"
-                  />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </VTable>
+                </td>
+                <td class="text-medium-emphasis">{{ item.usage }}</td>
+              </tr>
+            </tbody>
+          </VTable>
+        </div>
+      </DocSection>
 
-        <VDivider class="mb-6" />
+      <DocSection id="grey-palette" title="Grey palette">
+        <div class="table-responsive border rounded-lg">
+          <VTable class="color-table">
+            <thead>
+              <tr>
+                <th class="font-weight-medium text-high-emphasis">Token</th>
+                <th class="font-weight-medium text-high-emphasis">Light</th>
+                <th class="font-weight-medium text-high-emphasis">Dark</th>
+                <th class="font-weight-medium text-high-emphasis">Preview</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="g in greyPalette"
+                :key="g.token"
+              >
+                <td class="font-weight-medium text-high-emphasis">{{ g.token }}</td>
+                <td><code class="code-inline">{{ g.light }}</code></td>
+                <td><code class="code-inline">{{ g.dark }}</code></td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <div
+                      class="swatch-mini"
+                      :style="{ backgroundColor: g.light, border: '1px solid rgba(var(--v-theme-on-surface), 0.12)' }"
+                    />
+                    <div
+                      class="swatch-mini"
+                      :style="{ backgroundColor: g.dark }"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </div>
+      </DocSection>
 
-        <!-- Surface & Background -->
-        <h5 class="text-h5 font-weight-medium text-high-emphasis mb-4">
-          Surface &amp; Background
-        </h5>
-
+      <DocSection id="surface-background" title="Surface and background">
         <VRow>
           <VCol
             v-for="s in surfaceColors"
@@ -432,21 +472,32 @@ const resetReviewFilters = () => {
             sm="6"
             md="3"
           >
-            <VCard variant="outlined" class="swatch-card">
+            <div class="swatch-card border rounded-lg">
               <div
                 class="swatch-rect"
                 :style="{ backgroundColor: s.light }"
               />
-              <VCardText class="pa-2 text-center">
+              <div class="pa-2 text-center">
                 <div class="text-caption font-weight-medium text-high-emphasis">{{ s.token }}</div>
                 <div class="text-caption text-medium-emphasis">{{ s.light }}</div>
                 <div class="text-caption text-medium-emphasis">{{ s.desc }}</div>
-              </VCardText>
-            </VCard>
+              </div>
+            </div>
           </VCol>
         </VRow>
-      </VCardText>
-    </VCard>
+      </DocSection>
+    </DocPageLayout>
+
+    <section v-else>
+    <!-- Page Header -->
+    <div class="mb-5">
+      <h1 class="text-h4 font-weight-medium text-high-emphasis">
+        {{ sectionTitle }}
+      </h1>
+      <p class="text-body-1 text-medium-emphasis mb-0">
+        {{ sectionDescription }}
+      </p>
+    </div>
 
     <!-- ════════════════════════════════ COMPONENTS TAB ════════════════════════════════ -->
     <VCard v-if="activeTab === 'components'">
@@ -1216,10 +1267,7 @@ const resetReviewFilters = () => {
 
 // ─── Typography cards ───
 .typo-card {
-  transition: box-shadow 0.2s ease;
-  &:hover {
-    box-shadow: 0 2px 8px rgba(var(--v-theme-on-surface), 0.08);
-  }
+  min-inline-size: 0;
 }
 
 // ─── Tables ───
@@ -1251,12 +1299,7 @@ const resetReviewFilters = () => {
 
 // ─── Color swatches ───
 .swatch-card {
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(var(--v-theme-on-surface), 0.1);
-  }
+  overflow: hidden;
 }
 
 .swatch-rect {

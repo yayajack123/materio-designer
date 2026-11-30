@@ -44,6 +44,10 @@ if (isMobile)
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
+
+      <ClientOnly>
+        <LazyDesignSystemInspector v-if="runtimeConfig.public.dsInspector" />
+      </ClientOnly>
     </VApp>
   </VLocaleProvider>
 </template>

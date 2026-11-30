@@ -160,7 +160,7 @@ const paymentRows = computed(() => [
             <VBtn v-if="nextStatus[order.status]" color="primary" block @click="changeStatus(nextStatus[order.status])">{{ nextLabel[order.status] }}</VBtn>
             <VBtn v-if="order.status === 'Waiting Payment'" variant="outlined" color="error" block @click="openDialog('decline')">Decline payment</VBtn>
             <VBtn variant="outlined" color="primary" prepend-icon="ri-pencil-line" block @click="openDialog('shipping')">Edit shipping price</VBtn>
-            <VBtn variant="outlined" color="primary" prepend-icon="ri-chat-3-line" block disabled>Chat customer</VBtn>
+            <VBtn variant="outlined" color="primary" prepend-icon="ri-chat-3-line" block :to="{ name: 'page-template-chat' }">Chat customer</VBtn>
             <VBtn variant="outlined" color="primary" prepend-icon="ri-file-list-line" block disabled>See invoices</VBtn>
             <VDivider class="my-2" />
             <VBtn v-if="order.status === 'Finished'" variant="outlined" color="warning" block @click="openDialog('return')">Request return</VBtn>
