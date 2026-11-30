@@ -23,7 +23,8 @@ function shouldEnableKit(env: NodeJS.ProcessEnv = process.env): boolean {
   if (appEnv === 'production')
     return false
 
-  return env.NODE_ENV !== 'production'
+  // Default to true so demo deployments (e.g. Vercel) include /landing and kit docs unless explicitly disabled
+  return true
 }
 
 const enableKit = shouldEnableKit(process.env)
