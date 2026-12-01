@@ -12,6 +12,28 @@ export interface ComponentContract {
 
 export const componentContracts: ComponentContract[] = [
   {
+    id: 'rich-text-editor',
+    componentName: 'TiptapEditor',
+    importPath: '@core/components/TiptapEditor.vue',
+    intent: 'Compose HTML rich text for News using the installed Tiptap engine.',
+    anatomy: ['Visible label and accessible textbox', 'Wrapping formatting toolbar with selected states', 'Local image picker and link/image URL dialogs', 'Parent validation errors'],
+    allowedVariants: ['v-model: HTML string', 'label, placeholder, isDivider', 'readonly, disabled, errorMessages, maxImageSize', 'focus() and blur event'],
+    whenToUse: ['Formatted article or news content inside ClientOnly', 'Language-specific HTML input with parent-owned validation and save/discard'],
+    whenNotToUse: ['Do not describe this Tiptap component as CKEditor.', 'Do not treat HTML output as an application-wide sanitizer or upload service.', 'Do not use for the separate marketing canvas or plain-text fields.'],
+    goldenReference: 'pages/components/rich-text-editor.vue, components/news/NewsForm.vue',
+  },
+  {
+    id: 'attachment',
+    componentName: 'UiAttachment',
+    importPath: '@/components/ui/UiAttachment.vue',
+    intent: 'Select, validate, preview, and remove local or stored image/document attachments; parent owns upload and persistence.',
+    anatomy: ['Accessible label and optional count', 'File picker and optional drop zone', 'Image thumbnails or document metadata rows', 'Preview/download/remove actions', 'Guidance, validation errors, and parent-controlled progress'],
+    allowedVariants: ['kind: image | document | mixed', 'Single replacement or multiple selection with maxFiles/maxFileSize', 'readonly, disabled, busy, progress, errorMessages', 'Attachment[] model with source: local (File) or remote (url)'],
+    whenToUse: ['Image fields in Category and Form templates', 'Document or mixed attachment selection before parent form submission'],
+    whenNotToUse: ['Do not treat local selection as a completed server upload.', 'Do not persist blob preview URLs; upload File objects or explicitly encode demo images.', 'Do not use for video processing, image cropping, or document editing.'],
+    goldenReference: 'pages/components/attachment.vue, components/category/CategoryFormDialog.vue, pages/page-template/form.vue',
+  },
+  {
     id: 'table',
     componentName: 'VDataTable / VDataTableServer / UiTableView',
     importPath: '@/components/ui/UiTableView.vue',
@@ -42,24 +64,29 @@ export const componentContracts: ComponentContract[] = [
     id: 'section-header',
     componentName: 'UiSectionHeader',
     importPath: '@/components/ui/UiSectionHeader.vue',
-    intent: 'Standardize page or section title, optional back navigation, description, and right-aligned primary actions.',
+    intent: 'Standardize listing, form, and detail page headers with a consistent flat secondary back IconBtn, customizable identity content, and horizontal action rules.',
     anatomy: [
-      'Optional back IconBtn (when :back route is provided)',
-      'Heading (title + titleClass, default text-h5, use text-h4 for top-level form/page headers)',
-      'Optional description (text-body-2 text-medium-emphasis)',
-      '#actions slot (right-aligned VBtn controls with gap-3)',
+      'Optional back IconBtn (flat secondary IconBtn with ri-arrow-left-line, aria-label, and VTooltip via back or customBack + backLabel)',
+      'Optional #prepend slot (leading VAvatar or icon tile between back button and title, e.g. student detail identity)',
+      'Heading & description (title + titleClass default text-h4 for uniform page titles; override to text-h5 for nested sub-sections) or custom #default slot',
+      '#actions slot (strictly horizontal flex-row action bar with gap-3; max 1 primary CTA, others outlined or text)',
     ],
     allowedVariants: [
-      'titleClass: "text-h4" (page-level) | "text-h5" (section-level)',
-      'customBack: boolean (emit click:back instead of router navigation)',
+      'titleClass: "text-h4" (default, uniform across listing/form/detail pages) | "text-h5" (nested sub-section header)',
+      'back: RouteLocationRaw | customBack: boolean (emit click:back without router navigation) + backLabel: string',
+      'Slots: #prepend (avatar/media), #default (custom title/subtitle/meta), #actions (horizontal VBtn row)',
     ],
     whenToUse: [
-      'Top of every admin listing, form, or dashboard section that needs a title and action buttons.',
+      'Top of every admin detail, form, rating/review, listing, or dashboard section.',
+      'Use #prepend and #default when a detail page needs avatar + identity subtitle (like /page-template/crud-page/demo-1 or /page-template/detail-page).',
+      'Keep #actions horizontal with at most 1 filled primary CTA; use variant="outlined" or variant="text" for all secondary/tertiary actions.',
     ],
     whenNotToUse: [
-      'Do NOT hand-roll custom flex header rows when UiSectionHeader already handles back + title + #actions.',
+      'Do NOT hand-roll custom <header> flex rows on detail pages when UiSectionHeader handles back + #prepend + #default + #actions.',
+      'Do NOT override the back button with variant="outlined" or color="primary"; always use UiSectionHeader\'s flat secondary IconBtn.',
+      'Do NOT stack header action buttons vertically or place more than 1 filled primary CTA in #actions.',
     ],
-    goldenReference: 'pages/page-template/form.vue, pages/page-template/crud-page/index.vue',
+    goldenReference: 'pages/page-template/product-management/[id]/index.vue, pages/page-template/product-management/[id]/reviews.vue, pages/page-template/crud-page/[id].vue, pages/page-template/detail-page.vue, pages/components/section-header.vue',
   },
   {
     id: 'buttons',
@@ -130,10 +157,37 @@ export const componentContracts: ComponentContract[] = [
       'Short create/edit forms with 2-6 fields.',
     ],
     whenNotToUse: [
-      'Do NOT use VDialog for multi-section complex forms (use a dedicated page like pages/page-template/form.vue).',
+      'Do NOT use VDialog for forms with 6+ fields or multiple sections (use a Form Drawer via VNavigationDrawer temporary location="right", or a dedicated page like pages/page-template/form.vue).',
       'Do NOT use window.confirm() or window.alert().',
     ],
     goldenReference: 'pages/page-template/crud-page/index.vue, pages/page-template/form.vue',
+  },
+  {
+    id: 'drawer',
+    componentName: 'VNavigationDrawer / AppDrawerHeaderSection',
+    importPath: 'Vuetify auto-import (VNavigationDrawer) / @core/components/AppDrawerHeaderSection.vue',
+    intent: 'Slide-over form or detail panel replacing a modal when more fields or grouped sections are needed without navigating to a new page.',
+    anatomy: [
+      'VNavigationDrawer (temporary, location="right", :width="480" | "640", max-inline-size: 100vw)',
+      'Sticky Header: AppDrawerHeaderSection or custom title/subtitle + close IconBtn (aria-label) + VDivider',
+      'Scrollable Body: flex-grow-1 overflow-y-auto pa-6 wrapping VForm and grouped sections',
+      'Sticky Footer: VDivider + pa-4 px-6 d-flex justify-end gap-3 (outlined Cancel + primary Save)',
+    ],
+    allowedVariants: [
+      'width: 480 (standard multi-field form) | 640-860 (wide settings/detail drawer)',
+      'location: "right" (default LTR) with temporary prop',
+      'Always constrain max-inline-size: 100vw for mobile viewports',
+    ],
+    whenToUse: [
+      'Medium-to-large forms (6-15 fields or 2-3 grouped sections) where keeping the parent table/list context visible is helpful.',
+      'Quick edit or advanced settings panels triggered from a listing row without creating a separate route.',
+    ],
+    whenNotToUse: [
+      'Do NOT use a Drawer for simple yes/no confirmations or 1-4 field dialogs (use VDialog).',
+      'Do NOT use a Drawer for complex multi-tab/multi-language forms or workflows requiring a shareable URL (use pages/page-template/form.vue).',
+      'Do NOT let the header or Save/Cancel footer scroll away with long form content; keep both pinned.',
+    ],
+    goldenReference: 'components/product/VariantAdvancedDrawer.vue, components/marketing/MarketingTemplateDetailsDrawer.vue',
   },
   {
     id: 'text-field',
@@ -219,7 +273,7 @@ export const componentContracts: ComponentContract[] = [
     whenNotToUse: [
       'Do NOT use tabs for primary app navigation or multi-step linear wizards (use AppStepper).',
     ],
-    goldenReference: 'pages/page-template/detail-page.vue, pages/page-template/class-list.vue',
+    goldenReference: 'pages/page-template/detail-page.vue, pages/page-template/membership/[id].vue',
   },
   {
     id: 'snackbar',
@@ -511,13 +565,14 @@ export const componentContracts: ComponentContract[] = [
     id: 'date-picker',
     componentName: 'AppDateTimePicker',
     importPath: '@core/components/app-form-elements/AppDateTimePicker.vue',
-    intent: 'Allow users to pick a single date, date range, multiple dates, or date-time value using a Vuetify-styled Flatpickr popover.',
+    intent: 'Pick dates with a Vuetify-styled Flatpickr popover, or months and years with a Vuetify selection grid.',
     anatomy: [
       'VInput + VField wrapper (outlined, comfortable density by default)',
       'FlatPickr input or inline calendar container',
       'Optional append-inner-icon (ri-calendar-line) and clearable control',
     ],
     allowedVariants: [
+      'pickerType: "date" (default) | "month" (YYYY-MM) | "year" (YYYY); config applies only to date mode',
       'config.mode: "single" (default) | "range" | "multiple"',
       'config.enableTime: boolean (with optional config.noCalendar for time-only)',
       'config.inline: boolean (embedded calendar without popover)',

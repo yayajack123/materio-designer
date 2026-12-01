@@ -9,17 +9,50 @@ const items = [
   { title: 'Component', to: '/components' },
   { title: 'Breadcrumb', disabled: true, active: true },
 ]
-const usage = `<nav aria-label="Breadcrumb">
-<VBreadcrumbs class="flex-wrap gap-y-2" :items="[
-  { title: 'Dashboard', to: '/' },
-  { title: 'Component', to: '/components' },
-  { title: 'Breadcrumb', disabled: true, active: true },
-]">
-  <template #divider>
-    <VIcon icon="ri-arrow-right-s-line" size="16" aria-hidden="true" />
-  </template>
-</VBreadcrumbs>
-</nav>`
+
+const dividers = [
+  { title: 'Slash (/)', value: '/' },
+  { title: 'Chevron icon', value: 'icon' },
+  { title: 'Dot (•)', value: '•' },
+] as const
+const densities = ['default', 'comfortable', 'compact'] as const
+
+const previewDivider = ref<typeof dividers[number]['value']>('/')
+const previewDensity = ref<typeof densities[number]>('default')
+const previewHomeIcon = ref(false)
+
+const previewDirty = computed(() =>
+  previewDivider.value !== '/'
+  || previewDensity.value !== 'default'
+  || previewHomeIcon.value,
+)
+
+const resetPreview = () => {
+  previewDivider.value = '/'
+  previewDensity.value = 'default'
+  previewHomeIcon.value = false
+}
+
+const previewCode = computed(() => {
+  const attrs = [
+    'class="flex-wrap gap-y-2"',
+    ':items="items"',
+    previewDivider.value !== '/' && previewDivider.value !== 'icon' ? `divider="${previewDivider.value}"` : '',
+    previewDensity.value !== 'default' ? `density="${previewDensity.value}"` : '',
+  ].filter(Boolean)
+
+  const slots: string[] = []
+  if (previewHomeIcon.value)
+    slots.push('  <template #prepend>\n    <VIcon icon="ri-home-4-line" size="16" class="me-1" aria-hidden="true" />\n  </template>')
+  if (previewDivider.value === 'icon')
+    slots.push('  <template #divider>\n    <VIcon icon="ri-arrow-right-s-line" size="16" aria-hidden="true" />\n  </template>')
+
+  if (slots.length)
+    return `<nav aria-label="Breadcrumb">\n  <VBreadcrumbs ${attrs.join(' ')}>\n${slots.join('\n')}\n  </VBreadcrumbs>\n</nav>`
+
+  return `<nav aria-label="Breadcrumb">\n  <VBreadcrumbs ${attrs.join(' ')} />\n</nav>`
+})
+
 const api = [
   { name: 'items', type: 'array', description: 'Strings or breadcrumb item objects. Use objects with title, to/href, and disabled for navigation.' },
   { name: 'item.to / item.href', type: 'route location / string', description: 'Provide a real route or URL for ancestor items. The current page is not a navigation action.' },
@@ -33,8 +66,41 @@ const accessibility = ['Wrap the breadcrumb list in a nav element with an access
 </script>
 
 <template>
-  <BaseComponentDoc title="Breadcrumb" description="Show the current page within a navigation hierarchy." component-name="VBreadcrumbs" source="Installed Vuetify 3; no existing domain-page breadcrumb implementation" overview="VBreadcrumbs is available in the existing Vuetify dependency. This is the first dedicated breadcrumb example in this project; no new custom breadcrumb component is introduced. Use breadcrumbs for a real hierarchy rather than as decoration." :usage="usage" :api="api" :accessibility="accessibility">
-    <template #preview><nav aria-label="Breadcrumb preview"><VBreadcrumbs :items="items" class="pa-0 flex-wrap gap-y-2" /></nav></template>
+  <BaseComponentDoc
+    title="Breadcrumb"
+    description="Show the current page within a navigation hierarchy."
+    component-name="VBreadcrumbs"
+    source="Installed Vuetify 3; no existing domain-page breadcrumb implementation"
+    overview="VBreadcrumbs is available in the existing Vuetify dependency. This is the first dedicated breadcrumb example in this project; no new custom breadcrumb component is introduced. Use breadcrumbs for a real hierarchy rather than as decoration."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    preview-stage-layout="block"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
+    <template #preview>
+      <nav aria-label="Breadcrumb preview">
+        <VBreadcrumbs
+          :items="items"
+          :divider="previewDivider === 'icon' ? undefined : previewDivider"
+          :density="previewDensity"
+          class="pa-0 flex-wrap gap-y-2"
+        >
+          <template v-if="previewHomeIcon" #prepend>
+            <VIcon icon="ri-home-4-line" size="16" class="me-1" aria-hidden="true" />
+          </template>
+          <template v-if="previewDivider === 'icon'" #divider>
+            <VIcon icon="ri-arrow-right-s-line" size="16" aria-hidden="true" />
+          </template>
+        </VBreadcrumbs>
+      </nav>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewDivider" label="Divider" :items="dividers" item-title="title" item-value="value" hide-details />
+      <VSelect v-model="previewDensity" label="Density" :items="densities" hide-details />
+      <VSwitch v-model="previewHomeIcon" label="Show home icon" hide-details />
+    </template>
     <template #variants>
       <p class="text-body-2 text-medium-emphasis mb-4">The default separator is a slash. The icon variant uses the bundled right chevron.</p>
       <nav aria-label="Breadcrumb with icon separators"><VBreadcrumbs :items="items" class="pa-0 flex-wrap gap-y-2"><template #divider><VIcon icon="ri-arrow-right-s-line" size="16" aria-hidden="true" /></template></VBreadcrumbs></nav>

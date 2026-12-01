@@ -5,7 +5,9 @@ import LandingCrudShowcase from '@/components/design-system/landing/LandingCrudS
 import LandingFormStepperShowcase from '@/components/design-system/landing/LandingFormStepperShowcase.vue'
 import LandingFoundationsShowcase from '@/components/design-system/landing/LandingFoundationsShowcase.vue'
 import { useDsInspectorState } from '@/composables/useDesignSystemInspector'
+import DesignSystemThemeStage from '@/layouts/components/DesignSystemThemeStage.vue'
 import NavbarDesignSystemSearch from '@/layouts/components/NavbarDesignSystemSearch.vue'
+import NavbarDesignSystemThemeSwitcher from '@/layouts/components/NavbarDesignSystemThemeSwitcher.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import mainNavItems from '@/navigation/vertical'
 import { getBrandThemeColors, staticPrimaryColor } from '@/plugins/vuetify/theme'
@@ -39,6 +41,7 @@ interface CatalogEntry {
 const runtimeConfig = useRuntimeConfig()
 const vuetifyTheme = useTheme()
 const { isActive: isInspectorActive, setInspectorActive } = useDsInspectorState()
+const { activePresetId, activePreset } = useDesignSystemTheme()
 
 const defaultBrandHex = computed(() => {
   const configured = String(runtimeConfig.public.brandPrimary || staticPrimaryColor).trim()
@@ -57,6 +60,16 @@ const activeTab = ref<'cards' | 'crud' | 'foundations' | 'stepper'>('cards')
 const selectedHex = ref(vuetifyTheme.current.value.colors.primary || defaultBrandHex.value)
 const catalogSearch = ref('')
 
+watch(
+  activePresetId,
+  (presetId) => {
+    selectedHex.value = presetId === 'materio'
+      ? defaultBrandHex.value
+      : getBrandThemeColors(activePreset.value.values.brandHex, false).primary
+  },
+  { immediate: true },
+)
+
 const snackbarOpen = ref(false)
 const snackbarText = ref('')
 const snackbarColor = ref<'primary' | 'error'>('primary')
@@ -69,9 +82,8 @@ let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 const headerLinks = [
   { label: 'Overview', to: '/landing', current: true },
-  { label: 'Foundations', to: '/design-system/typography', current: false },
-  { label: 'Components', to: '/components/buttons', current: false },
-  { label: 'Templates', to: '/page-template/crud-page', current: false },
+  { label: 'Design System', to: '/design-system/typography', current: false },
+  { label: 'UI Kit', to: '/showcase', current: false },
   { label: 'Create', to: '/create', current: false },
 ]
 
@@ -419,7 +431,8 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
 </script>
 
 <template>
-  <div class="landing-page bg-background text-high-emphasis">
+  <DesignSystemThemeStage :enabled="true">
+    <div class="landing-page bg-background text-high-emphasis">
     <!-- Top Site Header -->
     <header class="landing-header bg-surface border-b">
       <div class="landing-container landing-header__inner d-flex align-center justify-space-between gap-4">
@@ -444,9 +457,10 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
           </nav>
         </div>
 
-        <div class="d-flex align-center gap-2">
+        <div class="d-flex align-center gap-1 gap-sm-2">
           <NavbarDesignSystemSearch />
           <IconBtn href="https://github.com/yayajack123/materio-designer" target="_blank" rel="noopener noreferrer" aria-label="Materio Designer on GitHub (opens in a new tab)"><VIcon icon="ri-github-fill" aria-hidden="true" /></IconBtn>
+          <NavbarDesignSystemThemeSwitcher />
           <NavbarThemeSwitcher />
 
           <VBtn
@@ -1141,9 +1155,9 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
         </div>
         <div class="d-flex flex-wrap align-center gap-4 text-body-2">
           <NuxtLink to="/workspace" class="text-medium-emphasis text-decoration-none">Workspace</NuxtLink>
-          <NuxtLink :to="{ name: 'design-system-typography' }" class="text-medium-emphasis text-decoration-none">Foundations</NuxtLink>
-          <NuxtLink :to="{ name: 'components-buttons' }" class="text-medium-emphasis text-decoration-none">Components</NuxtLink>
-          <NuxtLink :to="{ name: 'page-template-crud-page' }" class="text-medium-emphasis text-decoration-none">Templates</NuxtLink>
+          <NuxtLink :to="{ name: 'design-system-typography' }" class="text-medium-emphasis text-decoration-none">Design System</NuxtLink>
+          <NuxtLink :to="{ name: 'showcase' }" class="text-medium-emphasis text-decoration-none">UI Kit</NuxtLink>
+          <NuxtLink to="/create" class="text-medium-emphasis text-decoration-none">Create</NuxtLink>
         </div>
       </div>
     </footer>
@@ -1155,7 +1169,8 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
     >
       {{ snackbarText }}
     </VSnackbar>
-  </div>
+    </div>
+  </DesignSystemThemeStage>
 </template>
 
 <style scoped lang="scss">

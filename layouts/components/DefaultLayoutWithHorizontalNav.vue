@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { appNavItems, kitNavItems } from '@/navigation/horizontal'
+import { appNavItems, kitNavItems, showcaseNavItems } from '@/navigation/horizontal'
 
 import { themeConfig } from '@themeConfig'
 
@@ -14,8 +14,13 @@ import NavBarI18n from '@core/components/I18n.vue'
 import { HorizontalNavLayout } from '@layouts'
 import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
 
-const { showKit, isKitRoute } = useKitMode()
-const activeNavItems = computed(() => (showKit && isKitRoute.value ? kitNavItems : appNavItems))
+const { showKit, isKitRoute, kitSection } = useKitMode()
+const activeNavItems = computed(() => {
+  if (!showKit || !isKitRoute.value)
+    return appNavItems
+
+  return kitSection.value === 'showcase' ? showcaseNavItems : kitNavItems
+})
 </script>
 
 <template>

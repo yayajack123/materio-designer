@@ -43,7 +43,7 @@ Demo lokal memakai `AUTH_ENABLED=false` dan backend URL kosong. [useCrudPageDemo
 | Daftar dan detail order | [Order template](../pages/page-template/order.vue), [OrderDetail](../components/order/OrderDetail.vue) | Golden Reference | Data demo sesi aplikasi; produk mobile menggunakan mobile cards |
 | Daftar produk, varian, form, review | [Product management](../pages/page-template/product-management/index.vue), [ProductForm](../components/product/ProductForm.vue), [state demo](../composables/useProductManagementDemo.ts) | Golden Reference | Tabel geser horizontal di mobile; produk/review/reply disimpan dalam sesi; XLSX belum terhubung |
 | Form create/edit & dirty-state guard | [Form template](../pages/page-template/form.vue) | Golden Reference | Data sesi lokal; pola validasi `VForm` & discard dialog |
-| Tab dataset dan dialog jadwal | [Class List](../pages/page-template/class-list.vue) | Golden Reference | Detail dan pembuatan belum tersedia |
+| Daftar member, KPI role/platform, detail 4 tab & modal aksi | [Membership](../pages/page-template/membership/index.vue), [Membership detail](../pages/page-template/membership/%5Bid%5D.vue), [state demo](../composables/useMembershipTemplateDemo.ts) | Golden Reference | Data demo satu sesi; 3 tabel geser horizontal di mobile |
 | Dokumentasi komponen interaktif | [Buttons](../pages/components/buttons.vue), [BaseComponentDoc](../components/design-system/BaseComponentDoc.vue) | Golden Reference | State contoh lokal; kontrak membaca dari `data/componentContracts.ts` |
 | Foundation | [Spacing](../pages/design-system/spacing.vue), [Iconography](../pages/design-system/iconography.vue) | Golden Reference | Rujukan token dan pemakaian, bukan fitur domain |
 

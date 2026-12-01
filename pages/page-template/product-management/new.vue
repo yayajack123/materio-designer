@@ -25,10 +25,10 @@ const save = (product: DemoProduct) => {
       class="mb-6"
     >
       <template #actions>
-        <VBtn variant="outlined" to="/page-template/product-management">
+        <VBtn variant="outlined" to="/page-template/product-management" :disabled="formRef?.isSaving">
           Discard
         </VBtn>
-        <VBtn prepend-icon="ri-check-line" @click="formRef?.submit()">
+        <VBtn prepend-icon="ri-check-line" :loading="formRef?.isSaving" :disabled="formRef?.isSaving" @click="formRef?.submit()">
           Save
         </VBtn>
       </template>

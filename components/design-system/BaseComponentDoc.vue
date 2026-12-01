@@ -10,7 +10,7 @@ interface ApiItem {
   description: string
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   description: string
   componentName: string
@@ -22,6 +22,16 @@ const props = defineProps<{
   examplesTitle?: string
   examplesDescription?: string
   contract?: ComponentContract
+  previewStageLayout?: 'centered' | 'block'
+  previewFeedback?: string
+  previewDirty?: boolean
+}>(), {
+  previewStageLayout: 'centered',
+  previewDirty: false,
+})
+
+const emit = defineEmits<{
+  'reset-preview': []
 }>()
 
 const slots = useSlots()
@@ -56,7 +66,34 @@ const sections = computed(() => [
           <VTab id="doc-example-code-tab" value="code" aria-controls="doc-example-code-panel">Code</VTab>
         </VTabs>
         <div id="doc-example-preview-panel" v-show="exampleTab === 'preview'" role="tabpanel" aria-labelledby="doc-example-preview-tab" class="pa-6 pa-md-10">
-          <slot name="preview" />
+          <template v-if="$slots['preview-controls']">
+            <div
+              class="doc-preview-stage bg-background border rounded pa-6"
+              :class="previewStageLayout === 'block' ? 'doc-preview-stage--block' : 'd-flex align-center justify-center'"
+            >
+              <slot name="preview" />
+            </div>
+            <div class="doc-preview-controls mt-6">
+              <slot name="preview-controls" />
+            </div>
+            <div v-if="previewFeedback || previewDirty" class="d-flex flex-wrap align-center justify-space-between gap-3 mt-4">
+              <p v-if="previewFeedback" class="text-body-2 text-medium-emphasis mb-0" role="status">
+                {{ previewFeedback }}
+              </p>
+              <VBtn
+                v-if="previewDirty"
+                variant="text"
+                size="small"
+                color="secondary"
+                prepend-icon="ri-restart-line"
+                class="ms-auto"
+                @click="emit('reset-preview')"
+              >
+                Reset
+              </VBtn>
+            </div>
+          </template>
+          <slot v-else name="preview" />
         </div>
         <div id="doc-example-code-panel" v-show="exampleTab === 'code'" role="tabpanel" aria-labelledby="doc-example-code-tab" class="pa-6">
           <p class="text-body-2 text-medium-emphasis mb-4">Template example. Declare the referenced state and handlers in the parent page.</p>
@@ -164,6 +201,9 @@ const sections = computed(() => [
 </template>
 
 <style scoped>
+.doc-preview-stage { min-block-size: 160px; }
+.doc-preview-stage--block { min-block-size: 0; }
+.doc-preview-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: center; }
 .doc-api-table :deep(table) { min-width: 600px; }
 .doc-api-table :deep(.v-table__wrapper > table > thead > tr > th),
 .doc-api-table :deep(.v-table__wrapper > table > tbody > tr > th),

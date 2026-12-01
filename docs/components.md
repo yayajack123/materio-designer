@@ -32,7 +32,7 @@ Konsumen ditentukan dari tag PascalCase/kebab-case dan impor path literal pada s
 
 ### TemplatePrompt
 
-[TemplatePrompt](../components/ui/TemplatePrompt.vue) menampilkan dan menyalin prompt dari [templatePrompts.ts](../data/templatePrompts.ts). Prop wajib `template` memilih `crud`, `classes`, `detail`, `order`, `dashboard`, `chat`, atau `form`. Prompt menggunakan contoh sebagai referensi struktur dan interaksi, sedangkan konten dan data disesuaikan dengan kebutuhan pengguna. Dialog menyediakan teks yang dapat dipilih manual jika clipboard gagal dan mengembalikan fokus ke tombol pemicu. Dipakai oleh halaman Page & Template.
+[TemplatePrompt](../components/ui/TemplatePrompt.vue) menampilkan dan menyalin prompt dari [templatePrompts.ts](../data/templatePrompts.ts). Prop wajib `template` memilih `crud`, `membership`, `detail`, `order`, `dashboard`, `chat`, atau `form`. Prompt menggunakan contoh sebagai referensi struktur dan interaksi, sedangkan konten dan data disesuaikan dengan kebutuhan pengguna. Dialog menyediakan teks yang dapat dipilih manual jika clipboard gagal dan mengembalikan fokus ke tombol pemicu. Dipakai oleh halaman Page & Template.
 
 ### OrderDetail
 
@@ -40,13 +40,19 @@ Konsumen ditentukan dari tag PascalCase/kebab-case dan impor path literal pada s
 
 ### Komponen dasar
 
+`TiptapEditor` ([source](../@core/components/TiptapEditor.vue), [showcase](../pages/components/rich-text-editor.vue)) memakai Tiptap yang sudah terpasang, bukan CKEditor. Props: `modelValue: string` (HTML), `label` (default Content), `placeholder`, `isDivider` (default true), `readonly`, `disabled`, `errorMessages: string[]`, `maxImageSize` (default 5 MiB). Events: `update:modelValue`, `blur`; expose `focus()`. Tidak ada slot publik. Toolbar: bold/italic/underline/strike, text/highlight colors dari semantic palette, paragraph/heading, alignment, bullet/numbered list, quote, link serta image lokal/URL, undo/redo. HTML eksternal disinkronkan tanpa mengemit ulang agar pergantian bahasa dan discard tidak menimpa nilai lain. Readonly menyembunyikan toolbar; disabled memblokir typing dan kontrol. Body memiliki accessible label, aria-multiline, aria-invalid, dan error description. Gunakan `ClientOnly` di Nuxt. Dialog image menyediakan tab Local image (UiAttachment JPEG/PNG/WebP, default 5 MiB) dan Image URL. Gambar lokal didekode lalu dimasukkan sebagai data URL dalam HTML demo; pending read dibatalkan secara logis saat dialog ditutup/editor unmount. Dialog URL menerima http(s), local path `/`, dan mailto khusus link. Tidak ada endpoint upload backend. Parent News mengelola validasi terjemahan serta penyimpanan sesi. HTML output bukan sanitizer umum: validasi/sanitasi backend dibutuhkan sebelum integrasi publishing atau rendering HTML tak tepercaya. Style editor kini scoped; ProductDescriptionEditor terpisah tidak diubah.
+
+Template News berada di [list](../pages/page-template/news/index.vue), [create](../pages/page-template/news/create.vue), dan [edit](../pages/page-template/news/[id].vue), dengan [NewsForm](../components/news/NewsForm.vue) bersama. Props NewsForm: `item?: NewsItem`, `categories: string[]`; emit `save(NewsDraft)`. Draft lokal mencakup kategori, cover, dan terjemahan en/id/zh; [useNewsTemplateDemo](../composables/useNewsTemplateDemo.ts) menyimpan CRUD sesi dan feedback. List memakai UiTableView dengan VDataTable di slot table-content untuk kontrol page/page-size dan `mobile=false` (tabel geser, dipilih pengguna). Search sebelum pagination; delete dikonfirmasi. Cover memakai UiAttachment; form memvalidasi minimal satu terjemahan lengkap dan menawarkan discard/konfirmasi sebelum meninggalkan perubahan. Tidak ada API atau publishing server. Lihat [plan](../plan/news-template.md).
+
+`UiAttachment` ([source](../components/ui/UiAttachment.vue), [showcase](../pages/components/attachment.vue)) memakai `v-model: Attachment[]` dari [types/attachment.ts](../types/attachment.ts). Item `source: 'local'` membawa `file: File`; item `source: 'remote'` membawa `url`. Keduanya memiliki `id`, `name`, `mimeType`, dan `size` opsional. Props: `label` wajib, `kind` (`image`/`document`/`mixed`, default `mixed`), `accept`, `multiple` (default false), `maxFiles` (10 untuk multiple), `maxFileSize` (5 MiB dalam byte), `aspectRatio` (single image, default 1), `hint`, `preview` (default true), `disabled`, `readonly`, `busy`, `progress`, dan `errorMessages`. Events: `update:modelValue`, `rejected` (`{ file, message }[]`), `errors` (error internal), dan `remove` (item). Expose `resetValidation()` untuk discard/reset form. Tidak ada slot publik. Preview image memakai dialog; document menyediakan metadata dan download, tanpa viewer PDF/DOCX. `busy`/`progress` berasal dari parent, bukan simulasi upload. Validasi berlaku pada picker dan drop; file kosong/duplikat/berlebih ditolak dengan alasan. [useAttachments](../composables/useAttachments.ts) membuat preview URL lokal, mencabutnya saat item dihapus/diganti atau scope selesai, dan membuat ulang saat snapshot form dipulihkan. URL milik parent tidak dicabut. Parent mengirim `File` ke backend dan menangani retry/persistensi/penghapusan server; jangan menyimpan blob URL. Category mempertahankan payload image string melalui `attachmentToDataUrl` saat Save; Form menyimpan snapshot attachment untuk save/discard sesi. Belum diterapkan pada Product karena reorder perlu keputusan terpisah.
+
 `ProductForm` ([source](../components/product/ProductForm.vue)) dipakai halaman tambah dan detail Product management. Props: `product?: DemoProduct`, `existingProducts: DemoProduct[]`; emit `save(product: DemoProduct)` setelah validasi field, SKU unik, harga, dan stok. Draft form terpisah dari state sesi sampai disimpan. Form mengelola tambah/hapus varian dan pemilihan satu main variant; parent memiliki persistensi demo dan navigasi. Tidak memiliki slot publik atau integrasi upload media.
 
 Pilih berdasarkan perilaku yang dibutuhkan, lalu baca kontrak source. Tabel ini melengkapi mapping [design.md](../spec/design.md), tanpa memperkenalkan komponen atau token baru.
 
 | Kebutuhan | Pilihan | Batasan dan rujukan |
 | --- | --- | --- |
-| Judul, deskripsi, back, aksi halaman | UiSectionHeader | Slot `actions`; `titleClass` default `text-h5`, gunakan `text-h4` bila pola halaman memerlukannya. [Source](../components/ui/UiSectionHeader.vue) |
+| Judul, deskripsi, back, aksi halaman | UiSectionHeader | Slot `prepend`, `default`, `actions`; `titleClass` default `text-h4` untuk semua page header (override `text-h5` hanya untuk sub-section). [Source](../components/ui/UiSectionHeader.vue) |
 | Halaman daftar dengan tab/filter/loading | UiTableView | Parent mengelola filter, error, dan data. Gunakan `header-actions`, `filters`, `reset-filters`, dan `v-model:activeTab`. [CRUD list](../pages/page-template/crud-page/index.vue) |
 | Tabel sederhana di dalam section | VDataTable atau VTable | VDataTable untuk perilaku data seperti pagination; VTable untuk markup tabel statis. Hindari shell halaman ganda. [Table examples](../pages/components/table.vue) |
 | Pagination dari backend | UiTableView dengan slot `table-content` dan tabel/pagination milik parent | `hidePagination` hanya menyembunyikan footer; bukan implementasi fetching server. Lihat mapping tabel di spesifikasi desain |
@@ -2758,29 +2764,30 @@ defineModel<any>()
 
 ## UiSectionHeader
 
-**Kelompok:** UI reusable proyek. **Source:** [components/ui/UiSectionHeader.vue](../components/ui/UiSectionHeader.vue).
+**Kelompok:** UI reusable proyek. **Source:** [components/ui/UiSectionHeader.vue](../components/ui/UiSectionHeader.vue). **Docs:** `/components/section-header` ([pages/components/section-header.vue](../pages/components/section-header.vue)).
 
-Judul dan deskripsi halaman, aksi di kanan, serta navigasi kembali opsional.
+Header standar untuk halaman listing, form, dan detail page (mengikuti pola Rating page & Detail Produk). Menyediakan tombol back konsisten (`IconBtn` flat `color="secondary"` + `ri-arrow-left-line` + tooltip), konten judul/identitas yang dapat dikustomisasi (`#prepend` & `#default`), serta baris aksi `#actions` horizontal dengan maksimal 1 Primary CTA (tombol lainnya wajib `outlined` atau `text`).
 
 **Kontrak eksplisit:**
 
 ```ts
-import type { RouteLocation } from '#vue-router'
+import type { RouteLocationRaw } from '#vue-router'
 
 interface Props {
-    title: string;
+    title?: string;
     titleClass?: string;
     description?: string;
-    back?: RouteLocation;
+    back?: RouteLocationRaw;
     customBack?: boolean;
+    backLabel?: string;
 }
 
-withDefaults(defineProps<Props>(), { titleClass: 'text-h5' })
+withDefaults(defineProps<Props>(), { titleClass: 'text-h4', backLabel: 'Back' })
 
-defineEmits(['click:back'])
+defineEmits<{ (e: 'click:back'): void }>()
 ```
 
-**Slot publik:** `actions`
+**Slot publik:** `prepend`, `default`, `actions`
 
 **Konsumen statis:** [components/ui/UiTableView.vue](../components/ui/UiTableView.vue), [pages/account-settings.vue](../pages/account-settings.vue), [pages/assessments.vue](../pages/assessments.vue), [pages/attendance-detail.vue](../pages/attendance-detail.vue), [pages/marketing/rule-tester.vue](../pages/marketing/rule-tester.vue), [pages/marketing/templates/index.vue](../pages/marketing/templates/index.vue), [pages/marketing/templates/new.vue](../pages/marketing/templates/new.vue), [pages/meeting-journal/create.vue](../pages/meeting-journal/create.vue), [pages/student-meeting-journal.vue](../pages/student-meeting-journal.vue), [pages/student-session-detail.vue](../pages/student-session-detail.vue), [pages/student-session-history.vue](../pages/student-session-history.vue), [pages/user-variant-2.vue](../pages/user-variant-2.vue), [pages/user.vue](../pages/user.vue)
 

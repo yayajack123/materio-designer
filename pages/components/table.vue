@@ -6,6 +6,27 @@ import { historiesForSession, historyBook, meetingsForHistory } from '@/data/stu
 definePageMeta({ sidebarRoute: 'components-table' })
 useHead({ title: 'Table' })
 const search = ref('')
+const itemsPerPageOptions = [3, 5, 10] as const
+const previewItemsPerPage = ref<typeof itemsPerPageOptions[number]>(5)
+const previewLoading = ref(false)
+const previewEmpty = ref(false)
+const previewShowSearch = ref(true)
+
+const previewDirty = computed(() =>
+  previewItemsPerPage.value !== 5
+  || previewLoading.value
+  || previewEmpty.value
+  || !previewShowSearch.value
+  || search.value !== '',
+)
+
+const resetPreview = () => {
+  search.value = ''
+  previewItemsPerPage.value = 5
+  previewLoading.value = false
+  previewEmpty.value = false
+  previewShowSearch.value = true
+}
 const historyPresentation = ref('responsive')
 const responsiveExampleTab = ref('preview')
 const historySearch = ref('')
@@ -60,7 +81,12 @@ const items = [
   { name: 'Research notes', summary: 'Interview findings and usability observations.', category: 'Research', status: 'Draft' },
   { name: 'Build checklist', summary: 'Release checks for implementation and testing.', category: 'Development', status: 'Ready' },
 ]
-const filtered = computed(() => items.filter(item => Object.values(item).some(value => value.toLowerCase().includes(search.value.toLowerCase()))))
+const filtered = computed(() => {
+  if (previewEmpty.value)
+    return []
+
+  return items.filter(item => Object.values(item).some(value => value.toLowerCase().includes(search.value.toLowerCase())))
+})
 const wideItems = Array.from({ length: 18 }, (_, index) => {
   const item = items[index % items.length]
   const version = Math.floor(index / items.length) + 1
@@ -76,8 +102,16 @@ const wideItems = Array.from({ length: 18 }, (_, index) => {
 })
 const selectedItem = ref<(typeof wideItems)[number] | null>(null)
 const detailsOpen = ref(false)
-const usage = `<VTextField v-model="search" label="Search rows" />
-<VDataTable :headers="headers" :items="filtered" :items-per-page="5">
+const previewCode = computed(() => {
+  const searchField = previewShowSearch.value ? `<VTextField v-model="search" label="Search rows" />\n` : ''
+  const attrs = [
+    ':headers="headers"',
+    ':items="filtered"',
+    `:items-per-page="${previewItemsPerPage.value}"`,
+    previewLoading.value ? 'loading' : '',
+  ].filter(Boolean)
+
+  return `${searchField}<VDataTable ${attrs.join(' ')}>
   <template #item.name="{ item }">
     <div class="py-2">
       <div class="text-body-1 font-weight-medium text-high-emphasis">{{ item.name }}</div>
@@ -86,6 +120,7 @@ const usage = `<VTextField v-model="search" label="Search rows" />
   </template>
   <template #no-data>No matching rows.</template>
 </VDataTable>`
+})
 const responsiveUsage = `<UiTableView title="" :headers="sessionHeaders" :items="visibleSessionRows" mobile-cards hide-filters hide-pagination :items-per-page="-1" flat class="session-history-table">
   <template #table-content>
     <VDataTable :headers="sessionHeaders" :items="visibleSessionRows" :mobile="false" :items-per-page="-1" hide-default-footer>
@@ -132,11 +167,11 @@ const accessibility = ['Use meaningful column headings.', 'Keep row actions labe
 api.push({ name: 'UiTableView / freezeColumn', type: "'none' | 'first' | 'last' | 'both'", description: 'Pin the first, last, or both edge columns while scrolling horizontally. Default: none. Built-in list view with single-level headers; custom table-content receives freeze-column and owns its implementation.' })
 </script>
 <template>
-  <BaseComponentDoc title="Table" description="Display structured data as a desktop table or mobile cards." component-name="VDataTable / VDataTableServer / UiTableView" source="components/ui/UiTableView.vue; pages/components/table.vue; pages/student-session-detail.vue" overview="Use VDataTable for local rows and VDataTableServer when the parent loads pages. UiTableView combines a header, filters, loading, and table slots. The preview uses local data." :usage="usage" :api="api" :accessibility="accessibility" examples-title="Responsive table" examples-description="Preview a desktop table and mobile cards independently of the simple table above.">
+  <BaseComponentDoc title="Table" description="Display structured data as a desktop table or mobile cards." component-name="VDataTable / VDataTableServer / UiTableView" source="components/ui/UiTableView.vue; pages/components/table.vue; pages/student-session-detail.vue" overview="Use VDataTable for local rows and VDataTableServer when the parent loads pages. UiTableView combines a header, filters, loading, and table slots. The preview uses local data." :usage="previewCode" :api="api" :accessibility="accessibility" examples-title="Responsive table" examples-description="Preview a desktop table and mobile cards independently of the simple table above." preview-stage-layout="block" :preview-dirty="previewDirty" @reset-preview="resetPreview">
     <template #preview>
       <h3 class="text-h5 mb-4">Simple table</h3>
-      <VTextField v-model="search" label="Search rows" prepend-inner-icon="ri-search-line" class="mb-4" />
-      <VDataTable :headers="headers" :items="filtered" :items-per-page="5">
+      <VTextField v-if="previewShowSearch" v-model="search" label="Search rows" prepend-inner-icon="ri-search-line" class="mb-4" />
+      <VDataTable :headers="headers" :items="filtered" :items-per-page="previewItemsPerPage" :loading="previewLoading">
         <template #item.name="{ item }">
           <div class="py-2">
             <div class="text-body-1 font-weight-medium text-high-emphasis">{{ item.name }}</div>
@@ -145,6 +180,12 @@ api.push({ name: 'UiTableView / freezeColumn', type: "'none' | 'first' | 'last' 
         </template>
         <template #no-data>No matching rows.</template>
       </VDataTable>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewItemsPerPage" label="Items per page" :items="itemsPerPageOptions" hide-details />
+      <VSwitch v-model="previewLoading" label="Loading" hide-details />
+      <VSwitch v-model="previewEmpty" label="Empty state" hide-details />
+      <VSwitch v-model="previewShowSearch" label="Show search" hide-details />
     </template>
     <template #examples>
       <div class="border rounded-lg">

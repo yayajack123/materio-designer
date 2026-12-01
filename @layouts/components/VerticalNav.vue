@@ -5,7 +5,12 @@ import { VNodeRenderer } from './VNodeRenderer'
 import { layoutConfig } from '@layouts'
 import { VerticalNavGroup, VerticalNavLink, VerticalNavSectionTitle } from '@layouts/components'
 import { useLayoutConfigStore } from '@layouts/stores/config'
-import { injectionKeyIsVerticalNavHovered } from '@layouts/symbols'
+import {
+  injectionKeyDisableNavCollapse,
+  injectionKeyIsVerticalNavHovered,
+  injectionKeyPreviewOverlayOverride,
+  injectionKeyVerticalNavCollapsedOverride,
+} from '@layouts/symbols'
 import type { NavGroup, NavLink, NavSectionTitle, VerticalNavItems } from '@layouts/types'
 
 import { useAuthStore } from '~/stores/auth'
@@ -34,6 +39,21 @@ const isHovered = useElementHover(refNav)
 provide(injectionKeyIsVerticalNavHovered, isHovered)
 
 const configStore = useLayoutConfigStore()
+const disableNavCollapse = inject(injectionKeyDisableNavCollapse, ref(false))
+const collapsedOverride = inject(injectionKeyVerticalNavCollapsedOverride, null)
+const overlayOverride = inject(injectionKeyPreviewOverlayOverride, null)
+
+const isNavCollapsed = computed({
+  get: () => (collapsedOverride ? collapsedOverride.value : configStore.isVerticalNavCollapsed),
+  set: val => {
+    if (collapsedOverride)
+      collapsedOverride.value = val
+    else
+      configStore.isVerticalNavCollapsed = val
+  },
+})
+
+const isOverlayMode = computed(() => (overlayOverride ? overlayOverride.value : configStore.isLessThanOverlayNavBreakpoint))
 
 const resolveNavItemComponent = (item: NavLink | NavSectionTitle | NavGroup): unknown => {
   if ('heading' in item)
@@ -71,7 +91,7 @@ const hideTitleAndIcon = configStore.isVerticalNavMini(isHovered)
     class="layout-vertical-nav"
     :class="[
       {
-        'overlay-nav': configStore.isLessThanOverlayNavBreakpoint,
+        'overlay-nav': isOverlayMode,
         'hovered': isHovered,
         'visible': isOverlayNavActive,
         'scrolled': isVerticalNavScrolled,
@@ -91,24 +111,27 @@ const hideTitleAndIcon = configStore.isVerticalNavMini(isHovered)
         <!-- Show toggle collapsible in >md and close button in <md -->
         <div class="header-action">
           <Component
+            v-if="!disableNavCollapse && !isOverlayMode"
             :is="layoutConfig.app.iconRenderer || 'div'"
-            v-show="configStore.isVerticalNavCollapsed"
+            v-show="isNavCollapsed"
             class="d-none nav-unpin"
-            :class="configStore.isVerticalNavCollapsed && 'd-lg-block'"
+            :class="isNavCollapsed && 'd-lg-block'"
             v-bind="layoutConfig.icons.verticalNavUnPinned"
-            @click="configStore.isVerticalNavCollapsed = !configStore.isVerticalNavCollapsed"
+            @click="isNavCollapsed = !isNavCollapsed"
           />
           <Component
+            v-if="!disableNavCollapse && !isOverlayMode"
             :is="layoutConfig.app.iconRenderer || 'div'"
-            v-show="!configStore.isVerticalNavCollapsed"
+            v-show="!isNavCollapsed"
             class="d-none nav-pin"
-            :class="!configStore.isVerticalNavCollapsed && 'd-lg-block'"
+            :class="!isNavCollapsed && 'd-lg-block'"
             v-bind="layoutConfig.icons.verticalNavPinned"
-            @click="configStore.isVerticalNavCollapsed = !configStore.isVerticalNavCollapsed"
+            @click="isNavCollapsed = !isNavCollapsed"
           />
           <Component
+            v-if="!overlayOverride || isOverlayMode"
             :is="layoutConfig.app.iconRenderer || 'div'"
-            class="d-lg-none"
+            :class="overlayOverride ? 'd-block' : 'd-lg-none'"
             v-bind="layoutConfig.icons.close"
             @click="toggleIsOverlayNavActive(false)"
           />

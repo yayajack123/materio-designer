@@ -12,14 +12,45 @@ const tabs = [
   { value: 'activity', label: 'Activity', text: 'Activity panel: changing tabs updates the visible panel without leaving the page.' },
   { value: 'settings', label: 'Settings', text: 'Settings panel: keep each tab label short and descriptive.' },
 ]
-const usage = `<VTabs v-model="activeTab" aria-label="Item sections">
-  <VTab value="details">Details</VTab>
-  <VTab value="activity">Activity</VTab>
-</VTabs>
-<VWindow v-model="activeTab">
-  <VWindowItem value="details">Item details</VWindowItem>
-  <VWindowItem value="activity">Item activity</VWindowItem>
-</VWindow>`
+
+const directions = ['horizontal', 'vertical'] as const
+const previewDirection = ref<typeof directions[number]>('horizontal')
+const previewGrow = ref(false)
+const previewShowArrows = ref(true)
+const previewDisableSettings = ref(false)
+
+watch(previewDisableSettings, disabled => {
+  if (disabled && activeTab.value === 'settings')
+    activeTab.value = 'details'
+})
+
+const previewDirty = computed(() =>
+  previewDirection.value !== 'horizontal'
+  || previewGrow.value
+  || !previewShowArrows.value
+  || previewDisableSettings.value,
+)
+
+const resetPreview = () => {
+  activeTab.value = 'details'
+  previewDirection.value = 'horizontal'
+  previewGrow.value = false
+  previewShowArrows.value = true
+  previewDisableSettings.value = false
+}
+
+const previewCode = computed(() => {
+  const attrs = [
+    'v-model="activeTab"',
+    previewDirection.value !== 'horizontal' ? `direction="${previewDirection.value}"` : '',
+    previewGrow.value ? 'grow' : '',
+    !previewShowArrows.value ? ':show-arrows="false"' : '',
+    'aria-label="Item sections"',
+  ].filter(Boolean)
+
+  return `<VTabs ${attrs.join(' ')}>\n  <VTab value="details">Details</VTab>\n  <VTab value="activity">Activity</VTab>\n  <VTab value="settings"${previewDisableSettings.value ? ' disabled' : ''}>Settings</VTab>\n</VTabs>\n<VWindow v-model="activeTab">\n  <VWindowItem value="details">Item details</VWindowItem>\n  <VWindowItem value="activity">Item activity</VWindowItem>\n  <VWindowItem value="settings">Item settings</VWindowItem>\n</VWindow>`
+})
+
 const api = [
   { name: 'v-model', type: 'string | number', description: 'Selected tab value. Share it with the matching VWindow or VTabsWindow panel container.' },
   { name: 'VTab value', type: 'string | number', description: 'Unique value matching the corresponding content panel.' },
@@ -32,14 +63,60 @@ const accessibility = ['Give the tab list an accessible label describing its con
 </script>
 
 <template>
-  <BaseComponentDoc title="Tabs" description="Switch related panels while keeping the same page context." component-name="VTabs / VTab / VWindow" source="components/ui/UiTableView.vue; components/marketing/MarketingBuilder.vue; plugins/vuetify/defaults.ts" overview="The project uses bordered tabs for query views and responsive panel navigation in the builder. Keep selected state in the parent and connect each value to its content panel." :usage="usage" :api="api" :accessibility="accessibility">
+  <BaseComponentDoc
+    title="Tabs"
+    description="Switch related panels while keeping the same page context."
+    component-name="VTabs / VTab / VWindow"
+    source="components/ui/UiTableView.vue; components/marketing/MarketingBuilder.vue; plugins/vuetify/defaults.ts"
+    overview="The project uses bordered tabs for query views and responsive panel navigation in the builder. Keep selected state in the parent and connect each value to its content panel."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    preview-stage-layout="block"
+    :preview-feedback="`Active tab: ${activeTab}`"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
     <template #preview>
-      <VTabs v-model="activeTab" class="v-tabs-bordered" aria-label="Preview sections">
-        <VTab v-for="tab in tabs" :id="`preview-tab-${tab.value}`" :key="tab.value" :value="tab.value" :aria-controls="`preview-panel-${tab.value}`">{{ tab.label }}</VTab>
-      </VTabs>
-      <VWindow v-model="activeTab" class="mt-4">
-        <VWindowItem v-for="tab in tabs" :id="`preview-panel-${tab.value}`" :key="tab.value" :value="tab.value" role="tabpanel" :aria-labelledby="`preview-tab-${tab.value}`"><p class="text-body-1 mb-0">{{ tab.text }}</p></VWindowItem>
-      </VWindow>
+      <div :class="previewDirection === 'vertical' ? 'd-flex flex-column flex-sm-row gap-4' : ''">
+        <VTabs
+          v-model="activeTab"
+          :direction="previewDirection"
+          :grow="previewGrow"
+          :show-arrows="previewShowArrows"
+          :class="previewDirection === 'horizontal' ? 'v-tabs-bordered' : ''"
+          aria-label="Preview sections"
+        >
+          <VTab
+            v-for="tab in tabs"
+            :id="`preview-tab-${tab.value}`"
+            :key="tab.value"
+            :value="tab.value"
+            :disabled="previewDisableSettings && tab.value === 'settings'"
+            :aria-controls="`preview-panel-${tab.value}`"
+          >
+            {{ tab.label }}
+          </VTab>
+        </VTabs>
+        <VWindow v-model="activeTab" :class="previewDirection === 'vertical' ? 'flex-grow-1' : 'mt-4'">
+          <VWindowItem
+            v-for="tab in tabs"
+            :id="`preview-panel-${tab.value}`"
+            :key="tab.value"
+            :value="tab.value"
+            role="tabpanel"
+            :aria-labelledby="`preview-tab-${tab.value}`"
+          >
+            <p class="text-body-1 mb-0">{{ tab.text }}</p>
+          </VWindowItem>
+        </VWindow>
+      </div>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewDirection" label="Direction" :items="directions" hide-details />
+      <VSwitch v-model="previewGrow" label="Grow" hide-details />
+      <VSwitch v-model="previewShowArrows" label="Show arrows" hide-details />
+      <VSwitch v-model="previewDisableSettings" label="Disable Settings tab" hide-details />
     </template>
     <template #variants>
       <p class="text-body-2 text-medium-emphasis mb-4">Vertical tabs are available for side panels. The same selected value controls the panel text.</p>

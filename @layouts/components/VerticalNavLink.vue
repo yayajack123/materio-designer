@@ -4,6 +4,7 @@ import { NuxtLink } from '#components'
 import { layoutConfig } from '@layouts'
 import { can } from '@layouts/plugins/casl'
 import { useLayoutConfigStore } from '@layouts/stores/config'
+import { injectionKeyDisableNavCollapse, injectionKeyPreviewActiveNav } from '@layouts/symbols'
 import type { NavLink } from '@layouts/types'
 import { getComputedNavLinkToProp, getDynamicI18nProps, isNavLinkActive } from '@layouts/utils'
 
@@ -13,6 +14,23 @@ defineProps<{
 
 const configStore = useLayoutConfigStore()
 const hideTitleAndBadge = configStore.isVerticalNavMini()
+const isTextOnly = inject(injectionKeyDisableNavCollapse, ref(false))
+const previewActiveNav = inject(injectionKeyPreviewActiveNav, null)
+
+const isLinkActive = (item: NavLink, router: ReturnType<typeof useRouter>) => {
+  if (previewActiveNav)
+    return Boolean(item.href && previewActiveNav.value === item.href)
+
+  return isNavLinkActive(item, router)
+}
+
+const handleLinkClick = (event: MouseEvent, item: NavLink) => {
+  if (!previewActiveNav || !item.href)
+    return
+
+  event.preventDefault()
+  previewActiveNav.value = item.href
+}
 </script>
 
 <template>
@@ -24,9 +42,11 @@ const hideTitleAndBadge = configStore.isVerticalNavMini()
     <Component
       :is="item.to ? NuxtLink : 'a'"
       v-bind="getComputedNavLinkToProp(item)"
-      :class="{ 'router-link-active router-link-exact-active': isNavLinkActive(item, $router) }"
+      :class="{ 'router-link-active router-link-exact-active': isLinkActive(item, $router) }"
+      @click="handleLinkClick($event, item)"
     >
       <Component
+        v-if="!isTextOnly"
         :is="layoutConfig.app.iconRenderer || 'div'"
         v-bind="item.icon || layoutConfig.verticalNav.defaultNavItemIconProps"
         class="nav-item-icon"

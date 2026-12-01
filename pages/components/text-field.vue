@@ -9,14 +9,54 @@ const email = ref('')
 const filledValue = ref('')
 const soloValue = ref('')
 const rules = [(value: string) => !!value || 'Enter an email address.', (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || 'Enter a valid email address.']
-const usage = `<VTextField
-  v-model="email"
-  label="Email address"
-  type="email"
-  autocomplete="email"
-  :rules="emailRules"
-  hide-details="auto"
-/>`
+
+const variants = ['outlined', 'filled', 'underlined', 'plain'] as const
+const densities = ['default', 'comfortable', 'compact'] as const
+
+const previewVariant = ref<typeof variants[number]>('outlined')
+const previewDensity = ref<typeof densities[number]>('comfortable')
+const previewClearable = ref(false)
+const previewPrependIcon = ref(false)
+const previewError = ref(false)
+const previewDisabled = ref(false)
+
+const previewDirty = computed(() =>
+  previewVariant.value !== 'outlined'
+  || previewDensity.value !== 'comfortable'
+  || previewClearable.value
+  || previewPrependIcon.value
+  || previewError.value
+  || previewDisabled.value
+  || name.value !== '',
+)
+
+const resetPreview = () => {
+  name.value = ''
+  previewVariant.value = 'outlined'
+  previewDensity.value = 'comfortable'
+  previewClearable.value = false
+  previewPrependIcon.value = false
+  previewError.value = false
+  previewDisabled.value = false
+}
+
+const previewCode = computed(() => {
+  const attrs = [
+    'v-model="name"',
+    'label="Display name"',
+    'placeholder="Example: Alex"',
+    previewVariant.value !== 'outlined' ? `variant="${previewVariant.value}"` : '',
+    previewDensity.value !== 'comfortable' ? `density="${previewDensity.value}"` : '',
+    previewPrependIcon.value ? 'prepend-inner-icon="ri-user-line"' : '',
+    previewClearable.value ? 'clearable' : '',
+    previewError.value ? 'error-messages="Enter a valid display name."' : '',
+    previewDisabled.value ? 'disabled' : '',
+    'hide-details="auto"',
+  ].filter(Boolean)
+
+  return `<VTextField\n  ${attrs.join('\n  ')}\n/>`
+})
+
 const api = [
   { name: 'v-model', type: 'string | number | null', description: 'The field value. A clearable field can emit null; normalize it before calling string methods.' },
   { name: 'label / placeholder / hint', type: 'string', description: 'Use a persistent, meaningful label; hints add guidance and placeholders show an example.' },
@@ -30,12 +70,43 @@ const accessibility = ['Keep a visible label; a placeholder is not a replacement
 </script>
 
 <template>
-  <BaseComponentDoc title="Text Field" description="Labeled input, validation, and field states." component-name="VTextField" source="plugins/vuetify/defaults.ts; pages/login.vue; components/marketing/MarketingElementProperties.vue" overview="Use VTextField for short text and single-value input. The project defaults to outlined fields with comfortable density; compact fields are used in specific builder panels. Data and validation remain in the parent page." :usage="usage" :api="api" :accessibility="accessibility">
+  <BaseComponentDoc
+    title="Text Field"
+    description="Labeled input, validation, and field states."
+    component-name="VTextField"
+    source="plugins/vuetify/defaults.ts; pages/login.vue; components/marketing/MarketingElementProperties.vue"
+    overview="Use VTextField for short text and single-value input. The project defaults to outlined fields with comfortable density; compact fields are used in specific builder panels. Data and validation remain in the parent page."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    :preview-feedback="`Value: ${name || 'Empty'}`"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
     <template #preview>
-      <VRow>
-        <VCol cols="12" md="6"><VTextField v-model="name" label="Display name" placeholder="Example: Alex" autocomplete="name" hint="Shown in the demo preview below." persistent-hint /></VCol>
-      </VRow>
-      <p class="text-body-2 mt-4 mb-0" role="status">Preview: {{ name || 'Enter a display name' }}</p>
+      <div class="preview-field">
+        <VTextField
+          v-model="name"
+          label="Display name"
+          placeholder="Example: Alex"
+          autocomplete="name"
+          :variant="previewVariant"
+          :density="previewDensity"
+          :clearable="previewClearable"
+          :prepend-inner-icon="previewPrependIcon ? 'ri-user-line' : undefined"
+          :error-messages="previewError ? 'Enter a valid display name.' : undefined"
+          :disabled="previewDisabled"
+          hide-details="auto"
+        />
+      </div>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewVariant" label="Variant" :items="variants" hide-details />
+      <VSelect v-model="previewDensity" label="Density" :items="densities" hide-details />
+      <VSwitch v-model="previewClearable" label="Clearable" hide-details />
+      <VSwitch v-model="previewPrependIcon" label="Prepend icon" hide-details />
+      <VSwitch v-model="previewError" label="Error state" hide-details />
+      <VSwitch v-model="previewDisabled" label="Disabled" hide-details />
     </template>
     <template #variants>
       <VRow>
@@ -55,3 +126,7 @@ const accessibility = ['Keep a visible label; a placeholder is not a replacement
     </template>
   </BaseComponentDoc>
 </template>
+
+<style scoped>
+.preview-field { inline-size: 100%; max-inline-size: 360px; }
+</style>

@@ -1,1 +1,5 @@
 export const injectionKeyIsVerticalNavHovered: InjectionKey<Ref<boolean>> = Symbol('isVerticalNavHovered')
+export const injectionKeyDisableNavCollapse: InjectionKey<Ref<boolean>> = Symbol('disableNavCollapse')
+export const injectionKeyVerticalNavCollapsedOverride: InjectionKey<Ref<boolean>> = Symbol('verticalNavCollapsedOverride')
+export const injectionKeyPreviewOverlayOverride: InjectionKey<Ref<boolean>> = Symbol('previewOverlayOverride')
+export const injectionKeyPreviewActiveNav: InjectionKey<Ref<string>> = Symbol('previewActiveNav')

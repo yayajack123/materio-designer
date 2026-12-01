@@ -7,11 +7,50 @@ useHead({ title: 'Buttons' })
 const feedback = ref('No demo action yet.')
 const loading = ref(false)
 const variants = ['elevated', 'flat', 'outlined', 'tonal', 'text', 'plain'] as const
+const colors = ['primary', 'secondary', 'success', 'warning', 'error'] as const
+const sizes = ['small', 'default', 'large'] as const
+
 const previewVariant = ref<typeof variants[number]>('elevated')
-const previewSize = ref<'small' | 'default' | 'large'>('default')
+const previewColor = ref<typeof colors[number]>('primary')
+const previewSize = ref<typeof sizes[number]>('default')
+const previewPrependIcon = ref(false)
 const previewDisabled = ref(false)
 const previewLoading = ref(false)
-const previewCode = computed(() => `<VBtn variant="${previewVariant.value}" size="${previewSize.value}"${previewDisabled.value ? ' disabled' : ''}${previewLoading.value ? ' loading' : ''}>\n  Save item\n</VBtn>`)
+
+const previewDirty = computed(() =>
+  previewVariant.value !== 'elevated'
+  || previewColor.value !== 'primary'
+  || previewSize.value !== 'default'
+  || previewPrependIcon.value
+  || previewDisabled.value
+  || previewLoading.value,
+)
+
+const resetPreview = () => {
+  previewVariant.value = 'elevated'
+  previewColor.value = 'primary'
+  previewSize.value = 'default'
+  previewPrependIcon.value = false
+  previewDisabled.value = false
+  previewLoading.value = false
+  feedback.value = 'No demo action yet.'
+}
+
+const previewCode = computed(() => {
+  const attrs = [
+    previewVariant.value !== 'elevated' ? `variant="${previewVariant.value}"` : '',
+    previewColor.value !== 'primary' ? `color="${previewColor.value}"` : '',
+    previewSize.value !== 'default' ? `size="${previewSize.value}"` : '',
+    previewPrependIcon.value ? 'prepend-icon="ri-save-line"' : '',
+    previewDisabled.value ? 'disabled' : '',
+    previewLoading.value ? 'loading' : '',
+  ].filter(Boolean)
+
+  const attrText = attrs.length ? ` ${attrs.join(' ')}` : ''
+
+  return `<VBtn${attrText}>\n  Save item\n</VBtn>`
+})
+
 const api = [
   { name: 'variant', type: 'string', description: 'elevated, flat, outlined, tonal, text, or plain. Project default styling retains the pill shape.' },
   { name: 'color', type: 'string', description: 'Use semantic primary, secondary, success, warning, or error. Project VBtn default (including outlined border and text) is primary / primary-main.' },
@@ -24,18 +63,39 @@ const accessibility = ['Use a verb that explains the action, such as Save change
 </script>
 
 <template>
-  <BaseComponentDoc title="Buttons" description="Actions, emphasis, and feedback using the project button styles." component-name="VBtn / IconBtn" source="plugins/vuetify/defaults.ts; components/design-system/DesignSystemShowcase.vue" overview="Use buttons for actions and route links for navigation. The project uses pill-shaped VBtn controls with semantic colors; IconBtn is a text-variant VBtn alias." :usage="previewCode" :api="api" :accessibility="accessibility">
+  <BaseComponentDoc
+    title="Buttons"
+    description="Actions, emphasis, and feedback using the project button styles."
+    component-name="VBtn / IconBtn"
+    source="plugins/vuetify/defaults.ts; components/design-system/DesignSystemShowcase.vue"
+    overview="Use buttons for actions and route links for navigation. The project uses pill-shaped VBtn controls with semantic colors; IconBtn is a text-variant VBtn alias."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    :preview-feedback="feedback"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
     <template #preview>
-      <div class="preview-stage bg-background border rounded d-flex align-center justify-center pa-6">
-        <VBtn :variant="previewVariant" :size="previewSize" :disabled="previewDisabled" :loading="previewLoading" @click="feedback = 'Save item demo activated.'">Save item</VBtn>
-      </div>
-      <div class="preview-controls mt-6">
-        <VSelect v-model="previewVariant" label="Variant" :items="variants" />
-        <VSelect v-model="previewSize" label="Size" :items="['small', 'default', 'large']" />
-        <VSwitch v-model="previewDisabled" label="Disabled" hide-details />
-        <VSwitch v-model="previewLoading" label="Loading" hide-details />
-      </div>
-      <p class="text-body-2 mt-4 mb-4" role="status">{{ feedback }}</p>
+      <VBtn
+        :variant="previewVariant"
+        :color="previewColor"
+        :size="previewSize"
+        :prepend-icon="previewPrependIcon ? 'ri-save-line' : undefined"
+        :disabled="previewDisabled"
+        :loading="previewLoading"
+        @click="feedback = 'Save item demo activated.'"
+      >
+        Save item
+      </VBtn>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewVariant" label="Variant" :items="variants" hide-details />
+      <VSelect v-model="previewColor" label="Color" :items="colors" hide-details />
+      <VSelect v-model="previewSize" label="Size" :items="sizes" hide-details />
+      <VSwitch v-model="previewPrependIcon" label="Prepend icon" hide-details />
+      <VSwitch v-model="previewDisabled" label="Disabled" hide-details />
+      <VSwitch v-model="previewLoading" label="Loading" hide-details />
     </template>
     <template #variants>
       <div class="d-flex flex-wrap gap-3">
@@ -57,8 +117,3 @@ const accessibility = ['Use a verb that explains the action, such as Save change
     </template>
   </BaseComponentDoc>
 </template>
-
-<style scoped>
-.preview-stage { min-block-size: 160px; }
-.preview-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: center; }
-</style>

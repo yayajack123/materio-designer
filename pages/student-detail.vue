@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 import UiTableView from '@/components/ui/UiTableView.vue'
 import { studentRecords } from '@/data/students'
 import { booksForStudent, type BookStatus, type StudentBook } from '@/data/studentBooks'
@@ -116,37 +117,30 @@ const copySessionCode = async (code: string) => {
     </VAlert>
     <template v-else>
     <!-- Header Section -->
-    <div class="d-flex align-center gap-4 mb-4">
-      <VBtn
-        icon="ri-arrow-left-line"
-        variant="outlined"
-        color="secondary"
-        size="small"
-        class="back-btn"
-        :to="{ name: 'students' }"
-      />
-
-      <div class="d-flex align-center gap-3">
+    <UiSectionHeader
+      :back="{ name: 'students' }"
+      back-label="Back to students"
+      class="mb-4"
+    >
+      <template #prepend>
         <VAvatar
           size="34"
-          color="#F0EFF0"
+          color="grey-50"
           class="student-avatar"
         >
           <span class="text-body-1 font-weight-regular text-high-emphasis">
             {{ student.initials.slice(0, 2) }}
           </span>
         </VAvatar>
+      </template>
 
-        <div class="d-flex flex-column">
-          <h1 class="student-name text-h6 font-weight-medium mb-0">
-            {{ student.fullname }}
-          </h1>
-          <span class="student-country text-caption text-medium-emphasis">
-            {{ student.countryFlag }} {{ student.countryName }}
-          </span>
-        </div>
-      </div>
-    </div>
+      <h1 class="student-name text-h4 font-weight-medium text-high-emphasis mb-0">
+        {{ student.fullname }}
+      </h1>
+      <span class="student-country text-body-2 text-medium-emphasis">
+        {{ student.countryFlag }} {{ student.countryName }}
+      </span>
+    </UiSectionHeader>
 
     <!-- Navigation Tabs -->
     <div class="custom-tabs-container mb-6">

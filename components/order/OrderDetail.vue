@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 import UiTableView from '@/components/ui/UiTableView.vue'
 import { getOrderPayment } from '@/utils/orderPayment'
 const props = defineProps<{
@@ -77,17 +78,24 @@ const paymentRows = computed(() => [
 
 <template>
   <div class="detail-stack text-body-1">
-    <header class="detail-header">
-      <VBtn icon="ri-arrow-left-line" variant="outlined" size="small" aria-label="Back to order list" @click="$emit('back')" />
-      <h1 class="text-h4">Order details</h1>
-      <div class="header-meta text-body-2">
-        <span>Order no. {{ order.id }}</span>
-        <VChip size="small" :color="statusColor" variant="tonal">{{ order.status }}</VChip>
-        <span class="header-count">{{ index + 1 }} of {{ total }}</span>
-        <VBtn icon="ri-arrow-left-s-line" variant="outlined" size="small" aria-label="Previous order" :disabled="index === 0" @click="$emit('navigate', index - 1)" />
-        <VBtn icon="ri-arrow-right-s-line" variant="outlined" size="small" aria-label="Next order" :disabled="index === total - 1" @click="$emit('navigate', index + 1)" />
-      </div>
-    </header>
+    <UiSectionHeader
+      title="Order details"
+      title-class="text-h4"
+      custom-back
+      back-label="Back to order list"
+      class="mb-0"
+      @click:back="$emit('back')"
+    >
+      <template #actions>
+        <div class="header-meta text-body-2">
+          <span>Order no. {{ order.id }}</span>
+          <VChip size="small" :color="statusColor" variant="tonal">{{ order.status }}</VChip>
+          <span class="header-count">{{ index + 1 }} of {{ total }}</span>
+          <VBtn icon="ri-arrow-left-s-line" variant="outlined" size="small" aria-label="Previous order" :disabled="index === 0" @click="$emit('navigate', index - 1)" />
+          <VBtn icon="ri-arrow-right-s-line" variant="outlined" size="small" aria-label="Next order" :disabled="index === total - 1" @click="$emit('navigate', index + 1)" />
+        </div>
+      </template>
+    </UiSectionHeader>
 
     <VCard :elevation="0" variant="outlined" class="bg-surface pa-6">
       <div class="steps-scroll">
@@ -185,9 +193,8 @@ const paymentRows = computed(() => [
 
 <style scoped>
 .detail-stack { display: flex; flex-direction: column; gap: 24px; }
-.detail-header, .header-meta, .customer-row, .referral-row, .product, .payment-row, .section-heading, .section-heading h2 { display: flex; align-items: center; gap: 12px; }
-.detail-header { flex-wrap: wrap; }
-.header-meta { margin-inline-start: auto; flex-wrap: wrap; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.header-meta, .customer-row, .referral-row, .product, .payment-row, .section-heading, .section-heading h2 { display: flex; align-items: center; gap: 12px; }
+.header-meta { flex-wrap: wrap; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
 .header-count { border-inline-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); padding-inline-start: 12px; }
 .steps-scroll, .table-scroll { overflow-x: auto; }
 .order-steps { display: flex; justify-content: space-between; min-inline-size: 600px; padding: 0; list-style: none; }

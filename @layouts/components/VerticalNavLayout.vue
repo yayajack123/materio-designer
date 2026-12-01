@@ -2,10 +2,12 @@
 import { VerticalNav } from '@layouts/components';
 import { useLayoutConfigStore } from '@layouts/stores/config';
 import type { VerticalNavItems } from '@layouts/types';
+import { injectionKeyDisableNavCollapse } from '@layouts/symbols'
 
 interface Props {
   navItems: VerticalNavItems
   bottomNavItems?: VerticalNavItems
+  disableNavCollapse?: boolean
   verticalNavAttrs?: {
     wrapper?: string
     wrapperProps?: Record<string, unknown>
@@ -18,6 +20,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const { width: windowWidth } = useWindowSize()
 const configStore = useLayoutConfigStore()
+provide(injectionKeyDisableNavCollapse, toRef(props, 'disableNavCollapse', false))
+
+const layoutClasses = computed(() => configStore._layoutClasses.map(value =>
+  typeof value === 'object' && value && 'layout-vertical-nav-collapsed' in value
+    ? { ...value, 'layout-vertical-nav-collapsed': !props.disableNavCollapse && value['layout-vertical-nav-collapsed'] }
+    : value,
+))
 
 const isOverlayNavActive = ref(false)
 const isLayoutOverlayVisible = ref(false)
@@ -59,7 +68,7 @@ const verticalNavAttrs = computed(() => {
 <template>
   <div
     class="layout-wrapper"
-    :class="configStore._layoutClasses"
+    :class="[layoutClasses, { 'layout-nav-sections': disableNavCollapse }]"
   >
     <component
       :is="verticalNavAttrs.verticalNavWrapper ? verticalNavAttrs.verticalNavWrapper : 'div'"
@@ -220,6 +229,99 @@ const verticalNavAttrs = computed(() => {
         }
       }
     }
+  }
+}
+</style>
+
+<style lang="scss">
+.layout-wrapper.layout-nav-sections {
+  > .layout-content-wrapper,
+  > .vertical-nav-wrapper .layout-vertical-nav,
+  > .vertical-nav-wrapper .nav-link a {
+    transition: none;
+  }
+
+  > .vertical-nav-wrapper .nav-section-title {
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    text-transform: none;
+  }
+
+  > .vertical-nav-wrapper .nav-link a {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  > .vertical-nav-wrapper .nav-link a:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    > .layout-overlay,
+    > .vertical-nav-wrapper .layout-vertical-nav * {
+      transition: none !important;
+    }
+  }
+}
+
+.layout-wrapper.layout-vertical-nav-tree-submenus {
+  > .vertical-nav-wrapper .layout-vertical-nav {
+    .nav-link > a,
+    .nav-group > .nav-group-label {
+      margin-inline: 10px;
+      padding-inline: 12px;
+      border-radius: 8px !important;
+    }
+
+    .nav-link .nav-item-icon,
+    .nav-group > .nav-group-label .nav-item-icon {
+      font-size: 1.25rem;
+      inline-size: 1.25rem;
+    }
+
+    .nav-group > .nav-group-children {
+      margin-inline-start: 31px;
+      margin-block: 4px 6px;
+      padding-inline-start: 12px;
+      border-inline-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+
+      .nav-link > a {
+        margin-inline: 0 10px;
+        padding-inline: 10px;
+        block-size: 2.125rem !important;
+        border-radius: 8px !important;
+      }
+
+      .nav-link .nav-item-icon {
+        display: none;
+      }
+    }
+
+    .nav-group.open > .nav-group-label::before {
+      opacity: 0;
+    }
+  }
+
+  &.layout-vertical-nav-collapsed {
+    > .vertical-nav-wrapper .layout-vertical-nav:not(.hovered) {
+      .nav-link > a,
+      .nav-group > .nav-group-label {
+        margin-inline: 10px;
+        padding-inline: 12px;
+      }
+    }
+  }
+}
+
+.layout-wrapper.layout-vertical-nav-floating {
+  > .vertical-nav-wrapper {
+    padding: 12px;
+  }
+
+  > .vertical-nav-wrapper .layout-vertical-nav {
+    border-radius: 12px;
+    border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    box-shadow: 0 4px 16px rgba(var(--v-shadow-key-umbra-color), 0.08);
   }
 }
 </style>

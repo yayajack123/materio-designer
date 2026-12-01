@@ -19,6 +19,10 @@ defineOptions({
 })
 
 const props = defineProps({
+  pickerType: {
+    type: String as PropType<'date' | 'month' | 'year'>,
+    default: 'date',
+  },
   autofocus: Boolean,
   counter: [Boolean, Number, String] as PropType<true | number | string>,
   counterValue: Function as PropType<(value: any) => number>,
@@ -54,6 +58,31 @@ interface Emit {
 
 const configStore = useConfigStore()
 const attrs = useAttrs()
+const periodMenu = ref(false)
+const displayedYear = ref(new Date().getFullYear())
+const monthNames = Array.from({ length: 12 }, (_, month) =>
+  new Intl.DateTimeFormat('en', { month: 'short' }).format(new Date(2000, month, 1)))
+const periodChoices = computed(() => props.pickerType === 'month'
+  ? monthNames.map((title, month) => ({ title, value: `${displayedYear.value}-${String(month + 1).padStart(2, '0')}` }))
+  : Array.from({ length: 12 }, (_, index) => {
+    const year = displayedYear.value - displayedYear.value % 12 + index
+
+    return { title: String(year), value: String(year) }
+  }))
+const periodHeading = computed(() => props.pickerType === 'month'
+  ? String(displayedYear.value)
+  : `${periodChoices.value[0].title} – ${periodChoices.value[11].title}`)
+
+watch(periodMenu, open => {
+  const year = Number(String(props.modelValue ?? '').slice(0, 4))
+  if (open && year > 0)
+    displayedYear.value = year
+})
+
+const selectPeriod = (value: string) => {
+  emit('update:modelValue', value)
+  periodMenu.value = false
+}
 
 const [rootAttrs, compAttrs] = filterInputAttrs(attrs)
 const inputProps = ref(VInput.filterProps(props))
@@ -69,6 +98,25 @@ const isInlinePicker = ref(false)
 if (compAttrs.config && compAttrs.config.inline) {
   isInlinePicker.value = compAttrs.config.inline
   Object.assign(compAttrs, { altInputClass: 'inlinePicker' })
+}
+
+const resolvedAppendInnerIcon = computed(() => {
+  if (props.appendInnerIcon !== undefined)
+    return props.appendInnerIcon
+  if (isInlinePicker.value)
+    return undefined
+
+  const cfg = attrs.config as Record<string, unknown> | undefined
+  if (cfg?.noCalendar && cfg?.enableTime)
+    return 'ri-time-line'
+
+  return 'ri-calendar-line'
+})
+
+const onClickAppendInner = () => {
+  if (props.disabled || props.readonly)
+    return
+  refFlatPicker.value?.fp?.open()
 }
 
 // v-field clear prop
@@ -89,7 +137,7 @@ const vuetifyThemesName = Object.keys(vuetifyTheme.themes.value)
 // Themes class added to flat-picker component for light and dark support
 const updateThemeClassInCalendar = () => {
   // ℹ️ Flatpickr don't render it's instance in mobile and device simulator
-  if (!refFlatPicker.value.fp.calendarContainer)
+  if (!refFlatPicker.value?.fp?.calendarContainer)
     return
 
   vuetifyThemesName.forEach(t => {
@@ -101,7 +149,8 @@ const updateThemeClassInCalendar = () => {
 watch(() => configStore.theme, updateThemeClassInCalendar)
 
 onMounted(() => {
-  updateThemeClassInCalendar()
+  if (props.pickerType === 'date')
+    updateThemeClassInCalendar()
 })
 
 const emitModelValue = (val: string) => {
@@ -119,7 +168,62 @@ watch(() => props, () => {
 </script>
 
 <template>
-  <div class="app-picker-field">
+  <VMenu
+    v-if="pickerType !== 'date'"
+    v-model="periodMenu"
+    :close-on-content-click="false"
+    :disabled="props.disabled || props.readonly"
+    max-width="320"
+  >
+    <template #activator="{ props: activatorProps }">
+      <VTextField
+        v-bind="{ ...attrs, ...VInput.filterProps(props), ...filterFieldProps(props), ...activatorProps }"
+        :model-value="modelValue"
+        :placeholder="placeholder"
+        :disabled="props.disabled"
+        :append-inner-icon="resolvedAppendInnerIcon"
+        readonly
+        @click:clear="onClear"
+        @keydown.enter.prevent="periodMenu = !props.disabled && !props.readonly"
+        @keydown.space.prevent="periodMenu = !props.disabled && !props.readonly"
+      />
+    </template>
+    <VCard :aria-label="pickerType === 'month' ? 'Choose month' : 'Choose year'">
+      <VCardText>
+        <div class="d-flex align-center justify-space-between mb-4">
+          <VBtn
+            icon="ri-arrow-left-s-line"
+            variant="text"
+            size="small"
+            :aria-label="pickerType === 'month' ? 'Previous year' : 'Previous 12 years'"
+            @click="displayedYear -= pickerType === 'month' ? 1 : 12"
+          />
+          <span class="text-subtitle-1" aria-live="polite">{{ periodHeading }}</span>
+          <VBtn
+            icon="ri-arrow-right-s-line"
+            variant="text"
+            size="small"
+            :aria-label="pickerType === 'month' ? 'Next year' : 'Next 12 years'"
+            @click="displayedYear += pickerType === 'month' ? 1 : 12"
+          />
+        </div>
+        <VRow dense>
+          <VCol v-for="choice in periodChoices" :key="choice.value" cols="4">
+            <VBtn
+              block
+              :variant="modelValue === choice.value ? 'flat' : 'text'"
+              :color="modelValue === choice.value ? 'primary' : 'on-surface'"
+              :aria-pressed="modelValue === choice.value"
+              @click="selectPeriod(choice.value)"
+            >
+              {{ choice.title }}
+            </VBtn>
+          </VCol>
+        </VRow>
+      </VCardText>
+    </VCard>
+  </VMenu>
+  <div v-else class="app-picker-field">
     <VInput
       v-bind="{ ...inputProps, ...rootAttrs }"
       :model-value="modelValue"
@@ -138,12 +242,14 @@ watch(() => props, () => {
           v-bind="{ ...fieldProps }"
           :id="id.value"
           role="textbox"
+          :append-inner-icon="resolvedAppendInnerIcon"
           :active="focused || isDirty.value || isCalendarOpen"
           :focused="focused || isCalendarOpen"
           :dirty="isDirty.value || props.dirty"
           :error="isValid.value === false"
           :disabled="isDisabled.value"
           @click:clear="onClear"
+          @click:append-inner="onClickAppendInner"
         >
           <template #default="{ props: vFieldProps }">
             <div v-bind="vFieldProps">

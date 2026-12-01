@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
-const { isKitRoute } = useKitMode()
+const { isKitRoute, isDesignSystemRoute, isShowcaseRoute } = useKitMode()
 
 interface KitSwitchOption {
   id: string
@@ -12,10 +12,24 @@ interface KitSwitchOption {
 }
 
 const activeMode = computed(() => {
-  if (isKitRoute.value) {
+  if (isDesignSystemRoute.value) {
+    return {
+      label: 'Design System',
+      icon: 'ri-palette-line',
+    }
+  }
+
+  if (isShowcaseRoute.value) {
     return {
       label: 'UI Showcase',
-      icon: 'ri-palette-line',
+      icon: 'ri-layout-grid-line',
+    }
+  }
+
+  if (route.path === '/create') {
+    return {
+      label: 'Design Studio',
+      icon: 'ri-equalizer-2-line',
     }
   }
 
@@ -27,20 +41,20 @@ const activeMode = computed(() => {
 
 const switchOptions = computed<KitSwitchOption[]>(() => [
   {
-    id: 'app',
-    label: 'Real App',
-    subtitle: 'Workspace & fitur aplikasi',
-    to: '/workspace',
-    icon: 'ri-apps-line',
-    isActive: !isKitRoute.value && route.path !== '/create' && route.path !== '/landing',
-  },
-  {
-    id: 'showcase',
-    label: 'UI Showcase',
-    subtitle: 'Foundation, komponen & template',
+    id: 'design-system',
+    label: 'Design System',
+    subtitle: 'Foundation, Components & Blocks',
     to: '/design-system/typography',
     icon: 'ri-palette-line',
-    isActive: isKitRoute.value,
+    isActive: isDesignSystemRoute.value,
+  },
+  {
+    id: 'ui-showcase',
+    label: 'UI Showcase',
+    subtitle: 'E-commerce, Booking & Edutech',
+    to: '/showcase',
+    icon: 'ri-layout-grid-line',
+    isActive: isShowcaseRoute.value,
   },
   {
     id: 'create',
@@ -51,12 +65,12 @@ const switchOptions = computed<KitSwitchOption[]>(() => [
     isActive: route.path === '/create',
   },
   {
-    id: 'overview',
-    label: 'Kit Overview',
-    subtitle: 'Halaman landing design system',
-    to: '/landing',
-    icon: 'ri-layout-grid-line',
-    isActive: route.path === '/landing',
+    id: 'app',
+    label: 'Real App',
+    subtitle: 'Workspace & fitur aplikasi',
+    to: '/workspace',
+    icon: 'ri-apps-line',
+    isActive: !isKitRoute.value && route.path !== '/create' && route.path !== '/landing',
   },
 ])
 </script>
@@ -65,7 +79,7 @@ const switchOptions = computed<KitSwitchOption[]>(() => [
   <VMenu
     location="bottom end"
     :offset="8"
-    width="260"
+    width="268"
   >
     <template #activator="{ props }">
       <VBtn

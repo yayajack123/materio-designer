@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Attachment } from '@/types/attachment'
+import { attachmentToDataUrl } from '@/utils/attachments'
 import type { LocalizedCategoryName } from '@/composables/useCategoryTemplateDemo'
 
 export interface CategoryFormPayload {
@@ -22,10 +24,13 @@ const emit = defineEmits<{
 
 const activeLang = ref<'en' | 'id' | 'tw'>('en')
 const names = reactive<LocalizedCategoryName>({ en: '', id: '', tw: '' })
-const imagePreview = ref('')
-const imageError = ref('')
+const attachments = ref<Attachment[]>([])
+const imageErrors = ref<string[]>([])
+const saveError = ref('')
+const saving = ref(false)
+const attachmentRef = ref<{ resetValidation: () => void } | null>(null)
+let saveVersion = 0
 const nameError = ref('')
-const fileInputRef = ref<HTMLInputElement | null>(null)
 let triggerEl: HTMLElement | null = null
 
 const dialogOpen = computed({
@@ -57,14 +62,18 @@ const resetForm = () => {
   names.en = props.initialData?.names.en ?? ''
   names.id = props.initialData?.names.id ?? ''
   names.tw = props.initialData?.names.tw ?? ''
-  imagePreview.value = props.initialData?.image ?? ''
-  imageError.value = ''
+  attachments.value = props.initialData?.image ? [{ id: 'category-image', source: 'remote', url: props.initialData.image, name: 'Category image', mimeType: 'image/png' }] : []
+  imageErrors.value = []
+  saveError.value = ''
+  attachmentRef.value?.resetValidation()
   nameError.value = ''
 }
 
 watch(
   () => props.modelValue,
   isOpen => {
+    saveVersion++
+    saving.value = false
     if (isOpen) {
       triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
       resetForm()
@@ -76,37 +85,8 @@ const restoreFocus = () => {
   if (triggerEl?.isConnected) triggerEl.focus()
 }
 
-const triggerUpload = () => {
-  fileInputRef.value?.click()
-}
-
-const onFileChange = (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    imageError.value = 'Format file harus JPG atau PNG.'
-    input.value = ''
-    return
-  }
-
-  if (file.size > 500 * 1024) {
-    imageError.value = 'Ukuran file maksimal 500KB.'
-    input.value = ''
-    return
-  }
-
-  imageError.value = ''
-  const reader = new FileReader()
-  reader.onload = () => {
-    if (typeof reader.result === 'string') imagePreview.value = reader.result
-  }
-  reader.readAsDataURL(file)
-  input.value = ''
-}
-
-const handleSave = () => {
+const handleSave = async () => {
+  if (saving.value || imageErrors.value.length) return
   const fallbackName = names.en.trim() || names.id.trim() || names.tw.trim()
   if (!fallbackName) {
     nameError.value = 'Name is required.'
@@ -114,16 +94,29 @@ const handleSave = () => {
   }
 
   nameError.value = ''
-  emit('save', {
+  saveError.value = ''
+  const version = ++saveVersion
+  const payload = {
     id: props.initialData?.id,
     names: {
       en: names.en.trim() || fallbackName,
       id: names.id.trim() || fallbackName,
       tw: names.tw.trim() || fallbackName,
     },
-    image: imagePreview.value,
-  })
-  dialogOpen.value = false
+  }
+  saving.value = true
+  try {
+    const image = await attachmentToDataUrl(attachments.value[0])
+    if (version !== saveVersion) return
+    emit('save', { ...payload, image })
+    dialogOpen.value = false
+  }
+  catch (error) {
+    if (version === saveVersion) saveError.value = error instanceof Error ? error.message : 'Could not save this image.'
+  }
+  finally {
+    if (version === saveVersion) saving.value = false
+  }
 }
 </script>
 
@@ -179,70 +172,18 @@ const handleSave = () => {
 
         <VDivider class="my-6" />
 
-        <div>
-          <p class="text-body-1 text-high-emphasis mb-3">
-            Category Image
-          </p>
-
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept="image/png,image/jpeg"
-            class="d-none"
-            @change="onFileChange"
-          >
-
-          <button
-            type="button"
-            class="category-upload-zone bg-background w-100 rounded-lg pa-6 d-flex flex-column align-center justify-center gap-2"
-            @click="triggerUpload"
-          >
-            <img
-              v-if="imagePreview"
-              :src="imagePreview"
-              alt="Category preview"
-              class="category-upload-preview rounded-lg"
-            >
-            <template v-else>
-              <VIcon
-                icon="ri-add-line"
-                size="24"
-                class="text-high-emphasis"
-                aria-hidden="true"
-              />
-              <span class="text-body-1 text-high-emphasis">
-                Upload cover image
-              </span>
-            </template>
-          </button>
-
-          <div
-            v-if="imagePreview"
-            class="d-flex justify-end mt-2"
-          >
-            <VBtn
-              size="small"
-              variant="text"
-              color="secondary"
-              @click="imagePreview = ''"
-            >
-              Remove image
-            </VBtn>
-          </div>
-
-          <p
-            v-if="imageError"
-            class="text-caption text-error mt-2 mb-0"
-          >
-            {{ imageError }}
-          </p>
-          <p
-            v-else
-            class="text-body-2 text-medium-emphasis mt-3 mb-0"
-          >
-            Upload jpg or png, ratio 1:1 with maximal file size 500kb
-          </p>
-        </div>
+        <UiAttachment
+          ref="attachmentRef"
+          v-model="attachments"
+          label="Category image"
+          kind="image"
+          accept="image/jpeg,image/png"
+          :max-file-size="500 * 1024"
+          :busy="saving"
+          :error-messages="saveError ? [saveError] : []"
+          hint="JPG or PNG, recommended ratio 1:1, maximum 500 KB."
+          @errors="imageErrors = $event; saveError = ''"
+        />
       </VCardText>
 
       <div class="bg-background d-flex align-center justify-end gap-4 px-6 py-4 border-t">
@@ -255,6 +196,8 @@ const handleSave = () => {
         </VBtn>
         <VBtn
           color="primary"
+          :loading="saving"
+          :disabled="saving || imageErrors.length > 0"
           @click="handleSave"
         >
           Save
@@ -263,29 +206,3 @@ const handleSave = () => {
     </VCard>
   </VDialog>
 </template>
-
-<style scoped>
-.category-upload-zone {
-  min-block-size: 260px;
-  border: 1px dashed rgba(var(--v-border-color), var(--v-border-opacity));
-  cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
-
-  @media (hover: hover) {
-    &:hover {
-      border-color: rgb(var(--v-theme-primary));
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgb(var(--v-theme-primary));
-    outline-offset: 2px;
-  }
-}
-
-.category-upload-preview {
-  inline-size: 160px;
-  block-size: 160px;
-  object-fit: cover;
-}
-</style>

@@ -33,12 +33,15 @@ const save = (updated: DemoProduct) => {
           v-if="product"
           variant="outlined"
           to="/page-template/product-management"
+          :disabled="formRef?.isSaving"
         >
           Discard
         </VBtn>
         <VBtn
           v-if="product"
           prepend-icon="ri-check-line"
+          :loading="formRef?.isSaving"
+          :disabled="formRef?.isSaving"
           @click="formRef?.submit()"
         >
           Save

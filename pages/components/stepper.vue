@@ -7,15 +7,45 @@ useHead({ title: 'Stepper' })
 
 const currentStep = ref(0)
 const items = [{ title: 'Details', subtitle: 'Enter information' }, { title: 'Review', subtitle: 'Check the draft' }, { title: 'Ready', subtitle: 'Finish the demo' }]
-const usage = `<AppStepper
-  v-model:current-step="currentStep"
-  :items="steps"
-  layout="centered"
-/>
-<VBtn :disabled="currentStep === 0" @click="currentStep--">Back</VBtn>
-<VBtn :disabled="currentStep === steps.length - 1" @click="currentStep++">
-  Next
-</VBtn>`
+
+const directions = ['horizontal', 'vertical'] as const
+const layouts = ['centered', 'default'] as const
+const aligns = ['default', 'start', 'center', 'end'] as const
+
+const previewDirection = ref<typeof directions[number]>('horizontal')
+const previewLayout = ref<typeof layouts[number]>('centered')
+const previewAlign = ref<typeof aligns[number]>('default')
+const previewValid = ref(true)
+
+const previewDirty = computed(() =>
+  currentStep.value !== 0
+  || previewDirection.value !== 'horizontal'
+  || previewLayout.value !== 'centered'
+  || previewAlign.value !== 'default'
+  || !previewValid.value,
+)
+
+const resetPreview = () => {
+  currentStep.value = 0
+  previewDirection.value = 'horizontal'
+  previewLayout.value = 'centered'
+  previewAlign.value = 'default'
+  previewValid.value = true
+}
+
+const previewCode = computed(() => {
+  const attrs = [
+    'v-model:current-step="currentStep"',
+    ':items="steps"',
+    previewLayout.value !== 'default' ? `layout="${previewLayout.value}"` : '',
+    previewDirection.value !== 'horizontal' ? `direction="${previewDirection.value}"` : '',
+    previewAlign.value !== 'default' ? `align="${previewAlign.value}"` : '',
+    !previewValid.value ? ':is-active-step-valid="false"' : '',
+  ].filter(Boolean)
+
+  return `<AppStepper\n  ${attrs.join('\n  ')}\n/>\n<VBtn :disabled="currentStep === 0" @click="currentStep--">Back</VBtn>\n<VBtn :disabled="currentStep === steps.length - 1" @click="currentStep++">\n  Next\n</VBtn>`
+})
+
 const api = [
   { name: 'items', type: 'Item[] · required', description: 'Non-empty list of title, optional subtitle, icon, and size. The implementation reads items[0]; do not pass an empty array.' },
   { name: 'v-model:current-step', type: 'number · default 0', description: 'Zero-based active step. update:currentStep emits the selected index.' },
@@ -28,11 +58,39 @@ const accessibility = ['Use explicit Back/Next buttons for keyboard-accessible p
 </script>
 
 <template>
-  <BaseComponentDoc title="Stepper" description="Progress through a short sequence using the existing AppStepper." component-name="AppStepper" source="@core/components/AppStepper.vue; pages/marketing/templates/new.vue; components/dialogs/CreateAppDialog.vue" overview="AppStepper is the project's reusable step indicator. The parent owns step content, validation, and progression. These examples use centered layout with explicit controls so every action is keyboard-accessible." :usage="usage" :api="api" :accessibility="accessibility">
+  <BaseComponentDoc
+    title="Stepper"
+    description="Progress through a short sequence using the existing AppStepper."
+    component-name="AppStepper"
+    source="@core/components/AppStepper.vue; pages/marketing/templates/new.vue; components/dialogs/CreateAppDialog.vue"
+    overview="AppStepper is the project's reusable step indicator. The parent owns step content, validation, and progression. These examples use centered layout with explicit controls so every action is keyboard-accessible."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    preview-stage-layout="block"
+    :preview-feedback="`Step ${currentStep + 1} of ${items.length}: ${items[currentStep].title}`"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
     <template #preview>
-      <AppStepper v-model:current-step="currentStep" :items="items" layout="centered" />
-      <p class="text-body-1 mt-6 mb-4" role="status">Step {{ currentStep + 1 }} of {{ items.length }}: {{ items[currentStep].title }}</p>
-      <div class="d-flex flex-wrap gap-3"><VBtn variant="outlined" :disabled="currentStep === 0" @click="currentStep--">Back</VBtn><VBtn :disabled="currentStep === items.length - 1" @click="currentStep++">Next</VBtn><VBtn variant="text" :disabled="currentStep === 0" @click="currentStep = 0">Reset</VBtn></div>
+      <AppStepper
+        v-model:current-step="currentStep"
+        :items="items"
+        :direction="previewDirection"
+        :layout="previewLayout"
+        :align="previewAlign"
+        :is-active-step-valid="previewValid ? undefined : false"
+      />
+      <div class="d-flex flex-wrap gap-3 mt-6">
+        <VBtn variant="outlined" :disabled="currentStep === 0" @click="currentStep--">Back</VBtn>
+        <VBtn :disabled="currentStep === items.length - 1" @click="currentStep++">Next</VBtn>
+      </div>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewDirection" label="Direction" :items="directions" hide-details />
+      <VSelect v-model="previewLayout" label="Layout" :items="layouts" hide-details />
+      <VSelect v-model="previewAlign" label="Align" :items="aligns" hide-details />
+      <VSwitch v-model="previewValid" label="Active step valid" hide-details />
     </template>
     <template #variants>
       <p class="text-body-2 text-medium-emphasis mb-4">Vertical orientation uses the same component. This example is a progress display controlled by the Preview buttons.</p>

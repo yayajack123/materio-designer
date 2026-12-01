@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 import { studentRecords } from '@/data/students'
 import { avatarText } from '@core/utils/formatters'
 
@@ -66,19 +67,24 @@ const copyUsername = async () => {
 <template>
   <section class="detail-template">
     <template v-if="student">
-      <header class="d-flex align-center gap-4 mb-6">
-        <IconBtn :to="{ name: 'page-template-crud-page' }" variant="outlined" color="primary" aria-label="Back to CRUD page">
-          <VIcon icon="ri-arrow-left-line" aria-hidden="true" />
-        </IconBtn>
-        <VAvatar size="34" color="grey-50" class="detail-avatar" aria-hidden="true">
-          <span class="text-body-2 text-high-emphasis">{{ avatarText(student.name).slice(0, 2) }}</span>
-        </VAvatar>
-        <div class="detail-identity flex-grow-1">
-          <h1 class="text-h5 font-weight-medium mb-0">{{ student.name }}</h1>
-          <p class="text-body-2 text-medium-emphasis mb-0">{{ isReferenceStudent ? '🇮🇩 Indonesia' : 'Country not available' }}</p>
-        </div>
-        <TemplatePrompt template="detail" />
-      </header>
+      <UiSectionHeader
+        :back="{ name: 'page-template-crud-page' }"
+        back-label="Back to CRUD page"
+        class="mb-6"
+      >
+        <template #prepend>
+          <VAvatar size="34" color="grey-50" class="detail-avatar" aria-hidden="true">
+            <span class="text-body-2 text-high-emphasis">{{ avatarText(student.name).slice(0, 2) }}</span>
+          </VAvatar>
+        </template>
+
+        <h1 class="text-h4 font-weight-medium text-high-emphasis mb-0">{{ student.name }}</h1>
+        <p class="text-body-2 text-medium-emphasis mb-0">{{ isReferenceStudent ? '🇮🇩 Indonesia' : 'Country not available' }}</p>
+
+        <template #actions>
+          <TemplatePrompt template="detail" />
+        </template>
+      </UiSectionHeader>
 
       <VTabs v-model="activeTab" class="v-tabs-bordered mb-6" aria-label="Student information">
         <VTab v-for="tab in tabs" :id="`detail-tab-${tab.value}`" :key="tab.value" :value="tab.value" :aria-controls="`detail-panel-${tab.value}`">{{ tab.title }}</VTab>
@@ -89,17 +95,17 @@ const copyUsername = async () => {
           <VRow>
             <VCol cols="12" md="8">
               <VCard variant="outlined" :elevation="0" class="detail-card bg-surface pa-6">
-                <div class="d-flex align-center gap-3 mb-4">
+                <div class="d-flex align-center flex-wrap gap-3 mb-4">
                   <VAvatar color="primary" variant="tonal" rounded size="32" aria-hidden="true"><VIcon icon="ri-contacts-line" size="20" /></VAvatar>
-                  <h2 class="text-h5 font-weight-medium">Basic info</h2>
+                  <h2 class="text-h5 font-weight-medium text-high-emphasis flex-grow-1">Basic info</h2>
                 </div>
-                <dl>
-                  <div v-for="field in fields" :key="field.label" class="detail-field py-4">
-                    <dt class="text-body-1 font-weight-medium">{{ field.label }}</dt>
-                    <dd class="text-body-1 ms-0 detail-value" :class="{ 'text-medium-emphasis': !field.value }">{{ field.value || 'Not available' }}</dd>
-                    <IconBtn v-if="field.copy" color="secondary" aria-label="Copy username" :loading="copying" @click="copyUsername">
+                <dl class="detail-fields ms-md-11">
+                  <div v-for="field in fields" :key="field.label" class="detail-row py-4 border-b">
+                    <dt class="text-body-1 font-weight-medium text-high-emphasis">{{ field.label }}</dt>
+                    <dd class="text-body-1 ms-0 detail-value" :class="field.value ? 'text-high-emphasis' : 'text-medium-emphasis'">{{ field.value || 'Not available' }}</dd>
+                    <IconBtn v-if="field.copy" color="primary" aria-label="Copy username" :loading="copying" @click="copyUsername">
                       <VIcon icon="ri-checkbox-multiple-blank-line" size="20" aria-hidden="true" />
-                      <VTooltip activator="parent">Copy username</VTooltip>
+                      <VTooltip activator="parent" location="top">Copy username</VTooltip>
                     </IconBtn>
                   </div>
                 </dl>
@@ -107,15 +113,15 @@ const copyUsername = async () => {
             </VCol>
             <VCol cols="12" md="4">
               <VCard variant="outlined" :elevation="0" class="detail-card bg-surface pa-6">
-                <h2 class="text-h5 font-weight-medium mb-6">Settings</h2>
-                <dl class="d-flex flex-column gap-6">
+                <h2 class="text-h5 font-weight-medium text-high-emphasis mb-5">Settings</h2>
+                <dl class="d-flex flex-column gap-5">
                   <div>
-                    <dt class="text-body-2 text-medium-emphasis mb-2">Student status</dt>
-                    <dd class="ms-0"><VChip v-if="isReferenceStudent" color="success" variant="tonal" size="small">Active</VChip><span v-else class="text-body-1 text-medium-emphasis">Not available</span></dd>
+                    <dt class="text-body-2 text-medium-emphasis mb-1">Student status</dt>
+                    <dd class="ms-0"><VChip v-if="isReferenceStudent" color="success" variant="tonal" size="small" class="font-weight-medium">Active</VChip><span v-else class="text-body-1 text-medium-emphasis">Not available</span></dd>
                   </div>
                   <div v-for="field in settings" :key="field.label">
-                    <dt class="text-body-2 text-medium-emphasis mb-2">{{ field.label }}</dt>
-                    <dd class="text-body-1 ms-0 detail-value" :class="{ 'text-medium-emphasis': !field.value }">{{ field.value || 'Not available' }}</dd>
+                    <dt class="text-body-2 text-medium-emphasis mb-1">{{ field.label }}</dt>
+                    <dd class="text-body-1 ms-0 detail-value" :class="field.value ? 'text-high-emphasis' : 'text-medium-emphasis'">{{ field.value || 'Not available' }}</dd>
                   </div>
                 </dl>
               </VCard>
@@ -147,12 +153,10 @@ const copyUsername = async () => {
 <style scoped>
 .detail-card { border-radius: 12px; }
 .detail-avatar { border: 1px solid rgba(var(--v-theme-on-surface), 0.08); }
-.detail-identity { min-inline-size: 0; overflow-wrap: anywhere; }
-.detail-field { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 1fr) 40px; align-items: center; gap: 16px; }
-.detail-field:not(:last-child) { border-block-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+.detail-row { display: grid; grid-template-columns: minmax(120px, 240px) minmax(0, 1fr) auto; gap: 16px; align-items: center; }
 .detail-value { overflow-wrap: anywhere; }
 @media (max-width: 599px) {
-  .detail-field { grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 16px; }
-  .detail-field dt { grid-column: 1 / -1; }
+  .detail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+  .detail-row dt { grid-column: 1 / -1; }
 }
 </style>

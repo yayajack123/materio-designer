@@ -4,8 +4,93 @@ import BaseComponentDoc from '@/components/design-system/BaseComponentDoc.vue'
 definePageMeta({ sidebarRoute: 'components-date-picker' })
 useHead({ title: 'Date Picker' })
 
-// Preview: Single date picker
+// Preview: Interactive date picker
+type PreviewPickerMode = 'date' | 'month' | 'year' | 'range' | 'datetime'
+const pickerModes: { title: string; value: PreviewPickerMode }[] = [
+  { title: 'Date', value: 'date' },
+  { title: 'Date & time', value: 'datetime' },
+  { title: 'Date range', value: 'range' },
+  { title: 'Month', value: 'month' },
+  { title: 'Year', value: 'year' },
+]
+const densities = ['default', 'comfortable', 'compact'] as const
+
 const selectedDate = ref('')
+const previewMode = ref<PreviewPickerMode>('date')
+const previewDensity = ref<typeof densities[number]>('comfortable')
+const previewClearable = ref(true)
+const previewDisabled = ref(false)
+const previewReadonly = ref(false)
+const selectedMonth = ref('')
+const selectedYear = ref('')
+
+watch(previewMode, () => {
+  selectedDate.value = ''
+})
+
+const previewPickerType = computed<'date' | 'month' | 'year'>(() => {
+  if (previewMode.value === 'month')
+    return 'month'
+  if (previewMode.value === 'year')
+    return 'year'
+
+  return 'date'
+})
+
+const previewConfig = computed<Record<string, unknown> | undefined>(() => {
+  if (previewMode.value === 'date')
+    return { dateFormat: 'F j, Y' }
+  if (previewMode.value === 'datetime')
+    return { enableTime: true, dateFormat: 'Y-m-d H:i' }
+  if (previewMode.value === 'range')
+    return { mode: 'range', dateFormat: 'Y-m-d' }
+
+  return undefined
+})
+
+const previewLabel = computed(() => {
+  if (previewMode.value === 'datetime')
+    return 'Event date & time'
+  if (previewMode.value === 'range')
+    return 'Date range'
+  if (previewMode.value === 'month')
+    return 'Reporting month'
+  if (previewMode.value === 'year')
+    return 'Reporting year'
+
+  return 'Pick a date'
+})
+
+const previewPlaceholder = computed(() => {
+  if (previewMode.value === 'datetime')
+    return 'YYYY-MM-DD HH:mm'
+  if (previewMode.value === 'range')
+    return 'Select start and end date'
+  if (previewMode.value === 'month')
+    return 'YYYY-MM'
+  if (previewMode.value === 'year')
+    return 'YYYY'
+
+  return 'Select date'
+})
+
+const previewDirty = computed(() =>
+  previewMode.value !== 'date'
+  || previewDensity.value !== 'comfortable'
+  || !previewClearable.value
+  || previewDisabled.value
+  || previewReadonly.value
+  || selectedDate.value !== '',
+)
+
+const resetPreview = () => {
+  selectedDate.value = ''
+  previewMode.value = 'date'
+  previewDensity.value = 'comfortable'
+  previewClearable.value = true
+  previewDisabled.value = false
+  previewReadonly.value = false
+}
 
 // Examples: Range, Presets, Date & Time, Form
 const dateRange = ref('')
@@ -64,20 +149,35 @@ const handleFormSubmit = async () => {
     : 'Please pick a date before submitting.'
 }
 
-const usage = `<AppDateTimePicker
-  v-model="selectedDate"
-  label="Pick a date"
-  placeholder="Select date"
-  append-inner-icon="ri-calendar-line"
-  clearable
-  :config="{ dateFormat: 'F j, Y' }"
-/>`
+const previewCode = computed(() => {
+  const attrs = [
+    'v-model="selectedDate"',
+    previewPickerType.value !== 'date' ? `picker-type="${previewPickerType.value}"` : '',
+    `label="${previewLabel.value}"`,
+    `placeholder="${previewPlaceholder.value}"`,
+    'append-inner-icon="ri-calendar-line"',
+    previewDensity.value !== 'comfortable' ? `density="${previewDensity.value}"` : '',
+    previewClearable.value ? 'clearable' : '',
+    previewDisabled.value ? 'disabled' : '',
+    previewReadonly.value ? 'readonly' : '',
+    previewMode.value === 'date' ? `:config="{ dateFormat: 'F j, Y' }"` : '',
+    previewMode.value === 'datetime' ? `:config="{ enableTime: true, dateFormat: 'Y-m-d H:i' }"` : '',
+    previewMode.value === 'range' ? `:config="{ mode: 'range', dateFormat: 'Y-m-d' }"` : '',
+  ].filter(Boolean)
+
+  return `<AppDateTimePicker\n  ${attrs.join('\n  ')}\n/>`
+})
 
 const api = [
   {
+    name: 'picker-type',
+    type: "'date' | 'month' | 'year'",
+    description: 'Defaults to date (Flatpickr). Month and year use a selection grid and emit YYYY-MM or YYYY; config applies only to date mode.',
+  },
+  {
     name: 'v-model',
     type: 'string',
-    description: 'Bound date or date-range string formatted according to config.dateFormat.',
+    description: 'Date string formatted with config.dateFormat, month as YYYY-MM, or year as YYYY. Clearing emits an empty string.',
   },
   {
     name: 'config',
@@ -116,40 +216,79 @@ const accessibility = [
   'Support keyboard navigation inside the calendar popover (Arrow keys to move days, Enter to select, Escape to close).',
   'Communicate expected formats, min/max constraints, and validation errors in plain text below the field.',
   'Ensure calendar day selection and active states remain legible in both light and dark themes.',
+  'For month and year grids, open with Enter or Space, Tab between choices, activate with Enter or Space, and close with Escape.',
 ]
 </script>
 
 <template>
   <BaseComponentDoc
     title="Date Picker"
-    description="Select a single date, date range, or date and time using a calendar popover."
+    description="Select a date, month, year, date range, or date and time in one component."
     component-name="AppDateTimePicker"
     source="@core/components/app-form-elements/AppDateTimePicker.vue"
-    overview="AppDateTimePicker wraps vue-flatpickr-component inside Vuetify VInput and VField so date selection matches the project's outlined field styling and light/dark themes. Inspired by shadcn/ui Date Picker patterns, combine it with presets, range mode, or VForm validation."
-    :usage="usage"
+    overview="AppDateTimePicker uses Flatpickr for dates and Vuetify selection grids for months and years. All modes share outlined field styling, clear controls, form validation, and light/dark themes. Month and year modes store only the selected period, without an implied day."
+    :usage="previewCode"
     :api="api"
     :accessibility="accessibility"
     examples-title="Examples"
     examples-description="Common shadcn-inspired compositions adapted to AppDateTimePicker and Vuetify."
+    :preview-feedback="`Selected: ${selectedDate || 'None'}`"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
   >
     <template #preview>
-      <div class="date-picker-doc__stage">
+      <div class="date-picker-doc__stage w-100">
         <AppDateTimePicker
+          :key="previewMode"
           v-model="selectedDate"
-          label="Pick a date"
-          placeholder="Select date"
+          :picker-type="previewPickerType"
+          :label="previewLabel"
+          :placeholder="previewPlaceholder"
           append-inner-icon="ri-calendar-line"
-          clearable
-          :config="{ dateFormat: 'F j, Y' }"
+          :density="previewDensity"
+          :clearable="previewClearable"
+          :disabled="previewDisabled"
+          :readonly="previewReadonly"
+          :config="previewConfig"
         />
-        <p role="status" class="text-body-2 text-medium-emphasis mt-4 mb-0">
-          Selected: {{ selectedDate || 'None' }}
-        </p>
       </div>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewMode" label="Picker mode" :items="pickerModes" item-title="title" item-value="value" hide-details />
+      <VSelect v-model="previewDensity" label="Density" :items="densities" hide-details />
+      <VSwitch v-model="previewClearable" label="Clearable" hide-details />
+      <VSwitch v-model="previewDisabled" label="Disabled" hide-details />
+      <VSwitch v-model="previewReadonly" label="Readonly" hide-details />
     </template>
 
     <template #examples>
       <VRow>
+        <VCol v-for="period in ['month', 'year'] as const" :key="period" cols="12" md="6">
+          <VCard variant="outlined" class="h-100">
+            <VCardItem>
+              <VCardTitle class="text-subtitle-1 font-weight-medium">
+                {{ period === 'month' ? 'Month picker' : 'Year picker' }}
+              </VCardTitle>
+              <VCardSubtitle>
+                {{ period === 'month' ? 'Choose a reporting month without selecting a day.' : 'Choose a year without selecting a month or day.' }}
+              </VCardSubtitle>
+            </VCardItem>
+            <VCardText>
+              <AppDateTimePicker
+                :model-value="period === 'month' ? selectedMonth : selectedYear"
+                :picker-type="period"
+                :label="period === 'month' ? 'Reporting month' : 'Reporting year'"
+                :placeholder="period === 'month' ? 'YYYY-MM' : 'YYYY'"
+                append-inner-icon="ri-calendar-line"
+                clearable
+                @update:model-value="period === 'month' ? selectedMonth = $event : selectedYear = $event"
+              />
+              <p role="status" class="text-body-2 text-medium-emphasis mt-3 mb-0">
+                Selected: {{ (period === 'month' ? selectedMonth : selectedYear) || 'None' }}
+              </p>
+            </VCardText>
+          </VCard>
+        </VCol>
         <!-- Date Range Picker -->
         <VCol cols="12" md="6">
           <VCard variant="outlined" class="h-100">

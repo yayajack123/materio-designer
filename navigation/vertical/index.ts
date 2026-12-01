@@ -1,4 +1,5 @@
 import type { VerticalNavItems } from '@layouts/types'
+import { SHOWCASE_DOMAINS, SHOWCASE_ITEMS } from '@/data/uiShowcase'
 
 export const appNavItems = [
   {
@@ -25,6 +26,7 @@ export const kitNavItems = [
     children: [
       { title: 'Accordion', to: { name: 'components-accordion' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Alert', to: { name: 'components-alert' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Attachment', to: { name: 'components-attachment' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Autocomplete', to: { name: 'components-autocomplete' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Avatar', to: { name: 'components-avatar' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Breadcrumb', to: { name: 'components-breadcrumb' }, icon: { icon: 'ri-circle-line' } },
@@ -36,8 +38,11 @@ export const kitNavItems = [
       { title: 'Code Highlight', to: { name: 'components-code-highlight' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Date Picker', to: { name: 'components-date-picker' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Dialog', to: { name: 'components-dialog' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Drawer', to: { name: 'components-drawer' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Pagination', to: { name: 'components-pagination' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Radio', to: { name: 'components-radio' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Rich text editor', to: { name: 'components-rich-text-editor' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Section Header', to: { name: 'components-section-header' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Select', to: { name: 'components-select' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Slider', to: { name: 'components-slider' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Snackbar', to: { name: 'components-snackbar' }, icon: { icon: 'ri-circle-line' } },
@@ -51,26 +56,54 @@ export const kitNavItems = [
     ],
   },
   {
-    title: 'Page & Template',
+    title: 'Blocks',
     icon: { icon: 'ri-layout-line' },
     children: [
       { title: 'CRUD Page', to: { name: 'page-template-crud-page' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Class List', to: { name: 'page-template-class-list' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Detail Page', to: { name: 'page-template-detail-page', query: { id: '1', tab: 'details' } }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Order', to: { name: 'page-template-order' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Product', to: { name: 'page-template-product-management' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Category', to: { name: 'page-template-category' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Chat', to: { name: 'page-template-chat' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Form', to: { name: 'page-template-form' }, icon: { icon: 'ri-circle-line' } },
-      { title: 'Dashboard', to: { name: 'page-template-digital-dashboard' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Form Stepper', to: { name: 'page-template-form-stepper' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Login', to: { name: 'page-template-login' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Sidebar', to: { name: 'page-template-sidebar' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Signup', to: { name: 'page-template-signup' }, icon: { icon: 'ri-circle-line' } },
     ],
   },
 ] satisfies VerticalNavItems
 
+export const showcaseNavItems = SHOWCASE_DOMAINS.map(domain => ({
+  title: domain.label,
+  icon: { icon: domain.icon },
+  children: SHOWCASE_ITEMS
+    .filter(item => item.domain === domain.id)
+    .map(item => ({
+      title: item.title,
+      to: item.to,
+      icon: { icon: item.icon },
+    })),
+})) satisfies VerticalNavItems
+
 export const mainNavItems = [
   ...appNavItems,
   ...kitNavItems,
+  ...showcaseNavItems,
 ] satisfies VerticalNavItems
+
+export const kitSidebarItems: VerticalNavItems = kitNavItems.flatMap(group => [
+  { heading: group.title === 'Component' ? 'Components' : group.title },
+  ...group.children,
+])
+
+export const showcaseSidebarItems: VerticalNavItems = [
+  {
+    title: 'All Showcase',
+    to: { name: 'showcase' },
+    icon: { icon: 'ri-layout-grid-line' },
+  },
+  ...showcaseNavItems.flatMap(group => [
+    { heading: group.title },
+    ...group.children,
+  ]),
+]
 
 export const bottomNavItems: VerticalNavItems = []
 

@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import type { CalendarOptions, DatesSetArg, EventClickArg, EventInput } from '@fullcalendar/core'
+import interactionPlugin, { type DateClickArg } from '@fullcalendar/interaction'
+import timeGridPlugin from '@fullcalendar/timegrid'
+import FullCalendar from '@fullcalendar/vue3'
+import { computed, ref, watch } from 'vue'
+import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 
 definePageMeta({
   sidebarRoute: 'schedule',
+})
+
+useHead({
+  title: 'Availability / Calendar',
 })
 
 // ─────────────────────── Interfaces ───────────────────────
@@ -17,20 +26,27 @@ interface CalendarEvent {
   room?: string
 }
 
-// ─────────────────────── Reference date for mock week ───────────────────────
-// We align the default view to Jan 19, 2026 (matches Sunday 19 - Saturday 25 in calendar days)
-const currentWeekStart = ref<Date>(new Date(2026, 0, 19))
+const DEFAULT_DEMO_DATE = '2026-01-20'
 
-// ─────────────────────── View state ───────────────────────
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+const formatIsoDate = (date: Date): string =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+
+// ─────────────────────── View & Calendar State ───────────────────────
+const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
 const viewType = ref<'week' | 'day'>('week')
-const selectedDayOffset = ref<number>(1) // Monday is default active day in Day view
+const visibleRange = ref<{ start: Date; end: Date }>({
+  start: new Date(2026, 0, 19),
+  end: new Date(2026, 0, 26),
+})
 
 // ─────────────────────── Mock Data ───────────────────────
 const mockEvents = ref<CalendarEvent[]>([
   {
     id: '1',
     title: 'DPS-Adaptive-8C',
-    date: '2026-01-20', // Monday
+    date: '2026-01-20',
     startTime: '09:00',
     endTime: '10:00',
     type: 'class',
@@ -38,7 +54,7 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '2',
     title: 'Room 2 - Website Design',
-    date: '2026-01-21', // Tuesday
+    date: '2026-01-21',
     startTime: '10:00',
     endTime: '12:00',
     type: 'class',
@@ -46,7 +62,7 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '3',
     title: 'Time Off',
-    date: '2026-01-22', // Wednesday
+    date: '2026-01-22',
     startTime: '09:00',
     endTime: '11:00',
     type: 'time_off',
@@ -54,7 +70,7 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '4',
     title: 'Time Off',
-    date: '2026-01-23', // Thursday
+    date: '2026-01-23',
     startTime: '12:00',
     endTime: '13:00',
     type: 'time_off',
@@ -62,7 +78,7 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '5',
     title: 'Rio - Website Design',
-    date: '2026-01-20', // Monday
+    date: '2026-01-20',
     startTime: '10:00',
     endTime: '12:00',
     type: 'class',
@@ -70,7 +86,7 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '6',
     title: 'DPS-Adaptive-8A',
-    date: '2026-01-22', // Wednesday
+    date: '2026-01-22',
     startTime: '14:00',
     endTime: '15:30',
     type: 'class',
@@ -78,116 +94,59 @@ const mockEvents = ref<CalendarEvent[]>([
   {
     id: '7',
     title: 'Room 1 - Python Coding',
-    date: '2026-01-24', // Friday
+    date: '2026-01-24',
     startTime: '16:00',
     endTime: '18:00',
     type: 'class',
   },
 ])
 
+// ─────────────────────── Date Navigation ───────────────────────
+const dateRangeText = computed(() => {
+  const start = visibleRange.value.start
+  const inclusiveEnd = new Date(visibleRange.value.end)
+  inclusiveEnd.setDate(inclusiveEnd.getDate() - 1)
 
-
-// ─────────────────────── Date Navigation Helper ───────────────────────
-const formatDate = (date: Date): string => {
-  const yyyy = date.getFullYear()
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const dd = String(date.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
-}
-
-const getWeekDays = computed(() => {
-  const days = []
-  const start = new Date(currentWeekStart.value)
-  for (let i = 0; i < 7; i++) {
-    const day = new Date(start)
-    day.setDate(start.getDate() + i)
-    days.push({
-      date: new Date(day),
-      dateStr: formatDate(day),
-      dayName: day.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayNumber: day.getDate(),
-      isToday: formatDate(day) === formatDate(new Date('2026-01-20')), // Highlight Jan 20, 2026 (Monday) to match Figma spec
+  if (viewType.value === 'day') {
+    return start.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
     })
   }
-  return days
-})
 
-const dateRangeText = computed(() => {
-  const start = currentWeekStart.value
-  const end = new Date(start)
-  end.setDate(start.getDate() + 6)
-  
   const startMonth = start.toLocaleDateString('en-US', { month: 'short' })
-  const endMonth = end.toLocaleDateString('en-US', { month: 'short' })
+  const endMonth = inclusiveEnd.toLocaleDateString('en-US', { month: 'short' })
   const startDay = start.getDate()
-  const endDay = end.getDate()
-  const startYear = start.getFullYear()
-  
-  if (startMonth === endMonth) {
+  const endDay = inclusiveEnd.getDate()
+  const startYear = inclusiveEnd.getFullYear()
+
+  if (startMonth === endMonth)
     return `${startMonth} ${startDay} - ${endDay}, ${startYear}`
-  }
+
   return `${startMonth} ${startDay} - ${endMonth} ${endDay}, ${startYear}`
 })
 
-const navigateWeek = (direction: number) => {
-  const newDate = new Date(currentWeekStart.value)
-  newDate.setDate(newDate.getDate() + direction * 7)
-  currentWeekStart.value = newDate
+const getCalendarApi = () => calendarRef.value?.getApi()
+
+const navigateCalendar = (direction: -1 | 1) => {
+  const api = getCalendarApi()
+  if (!api)
+    return
+
+  if (direction < 0)
+    api.prev()
+  else
+    api.next()
 }
 
 const navigateToday = () => {
-  currentWeekStart.value = new Date(2026, 0, 19)
+  getCalendarApi()?.gotoDate(DEFAULT_DEMO_DATE)
 }
 
-// ─────────────────────── Time Slots Layout ───────────────────────
-const startHour = 8 // 8:00 AM
-const endHour = 22  // 10:00 PM
-const totalHours = endHour - startHour
-const slotHeight = 120 // px per hour
-
-const timeSlots = computed(() => {
-  const slots = []
-  for (let h = startHour; h <= endHour; h++) {
-    const period = h >= 12 ? 'pm' : 'am'
-    const displayHour = h > 12 ? h - 12 : h
-    slots.push({
-      hour: h,
-      label: `${displayHour}${period}`,
-    })
-  }
-  return slots
-})
-
-// Filtered Events
-const filteredEvents = computed(() => mockEvents.value)
-
-// Week Events placement helper
-const getEventPosition = (evt: CalendarEvent) => {
-  const [startH, startM] = evt.startTime.split(':').map(Number)
-  const [endH, endM] = evt.endTime.split(':').map(Number)
-  
-  const startMinutesOffset = (startH * 60 + startM) - (startHour * 60)
-  const durationMinutes = (endH * 60 + endM) - (startH * 60)
-  
-  const top = (startMinutesOffset / 60) * slotHeight
-  const height = (durationMinutes / 60) * slotHeight
-  
-  return {
-    top: `${top}px`,
-    height: `${height}px`,
-  }
-}
-
-// Group events by date string
-const eventsByDate = computed(() => {
-  const groups: Record<string, CalendarEvent[]> = {}
-  filteredEvents.value.forEach(evt => {
-    if (!groups[evt.date]) {
-      groups[evt.date] = []
-    }
-    groups[evt.date].push(evt)
-  })
-  return groups
+watch(viewType, (mode) => {
+  getCalendarApi()?.changeView(mode === 'week' ? 'timeGridWeek' : 'timeGridDay')
 })
 
 // ─────────────────────── Dialog States ───────────────────────
@@ -195,7 +154,7 @@ const detailsDialog = ref(false)
 const selectedEvent = ref<CalendarEvent | null>(null)
 
 const createDialog = ref(false)
-const newEventDate = ref('')
+const newEventDate = ref(DEFAULT_DEMO_DATE)
 const newEventTitle = ref('')
 const newEventStartTime = ref('09:00')
 const newEventEndTime = ref('10:00')
@@ -216,26 +175,30 @@ const openEventDetails = (evt: CalendarEvent) => {
 }
 
 const openCreateDialog = (dateStr: string, hour: number) => {
+  const clampedStart = Math.max(8, Math.min(21, hour))
+  const clampedEnd = Math.min(22, clampedStart + 1)
+
   newEventDate.value = dateStr
-  newEventStartTime.value = `${String(hour).padStart(2, '0')}:00`
-  newEventEndTime.value = `${String(hour + 1).padStart(2, '0')}:00`
+  newEventStartTime.value = `${pad2(clampedStart)}:00`
+  newEventEndTime.value = `${pad2(clampedEnd)}:00`
   newEventTitle.value = ''
   newEventType.value = 'class'
   createDialog.value = true
 }
 
 const saveNewEvent = () => {
-  if (!newEventTitle.value) return
-  
+  if (!newEventTitle.value.trim())
+    return
+
   mockEvents.value.push({
     id: String(Date.now()),
-    title: newEventTitle.value,
+    title: newEventTitle.value.trim(),
     date: newEventDate.value,
     startTime: newEventStartTime.value,
     endTime: newEventEndTime.value,
     type: newEventType.value,
   })
-  
+
   createDialog.value = false
 }
 
@@ -259,7 +222,7 @@ const seeStudentHistory = (student: any) => {
   showScoreHistory.value = true
 }
 
-const buildStudentScoreHistory = (student: any) => {
+const buildStudentScoreHistory = (_student: any) => {
   const questionTypes = ['Short Answer', 'Multiple Choice', 'Free Text'] as const
   const buildQuestions = (correctCount: number) =>
     Array.from({ length: 5 }, (_, i) => ({
@@ -307,232 +270,195 @@ const buildStudentScoreHistory = (student: any) => {
 const scoreHistoryAttempts = computed(() => {
   return selectedHistoryStudent.value ? buildStudentScoreHistory(selectedHistoryStudent.value) : []
 })
+
+// ─────────────────────── FullCalendar Events & Options ───────────────────────
+const calendarEvents = computed<EventInput[]>(() =>
+  mockEvents.value.map(evt => ({
+    id: evt.id,
+    title: evt.title,
+    start: `${evt.date}T${evt.startTime}:00`,
+    end: `${evt.date}T${evt.endTime}:00`,
+    classNames: [
+      evt.type === 'class' ? 'schedule-fc-event--class' : 'schedule-fc-event--time-off',
+    ],
+    extendedProps: {
+      scheduleEvent: evt,
+    },
+  })),
+)
+
+const handleEventClick = (info: EventClickArg) => {
+  const evt = info.event.extendedProps.scheduleEvent as CalendarEvent | undefined
+  if (evt)
+    openEventDetails(evt)
+}
+
+const handleDateClick = (info: DateClickArg) => {
+  if (info.allDay)
+    return
+
+  openCreateDialog(formatIsoDate(info.date), info.date.getHours())
+}
+
+const handleDatesSet = (info: DatesSetArg) => {
+  visibleRange.value = {
+    start: info.start,
+    end: info.end,
+  }
+}
+
+const calendarOptions = computed<CalendarOptions>(() => ({
+  plugins: [timeGridPlugin, interactionPlugin],
+  initialView: viewType.value === 'week' ? 'timeGridWeek' : 'timeGridDay',
+  initialDate: DEFAULT_DEMO_DATE,
+  firstDay: 1,
+  headerToolbar: false,
+  allDaySlot: false,
+  slotMinTime: '08:00:00',
+  slotMaxTime: '22:00:00',
+  slotDuration: '01:00:00',
+  slotLabelInterval: '01:00:00',
+  slotLabelFormat: {
+    hour: 'numeric',
+    meridiem: 'short',
+  },
+  dayHeaderFormat: {
+    weekday: 'short',
+    day: 'numeric',
+  },
+  slotEventOverlap: false,
+  nowIndicator: false,
+  editable: false,
+  selectable: false,
+  height: 'auto',
+  expandRows: true,
+  events: calendarEvents.value,
+  eventClick: handleEventClick,
+  dateClick: handleDateClick,
+  datesSet: handleDatesSet,
+}))
 </script>
 
 <template>
-  <section>
-        <div class="d-flex align-center justify-space-between flex-wrap gap-4 mb-6">
-          <div>
-            <h4 class="text-h4 font-weight-medium text-high-emphasis mb-1">Availability / Calendar</h4>
-            <p class="text-body-1 text-medium-emphasis mb-0">Manage schedule class sessions and time-off slots.</p>
+  <section class="schedule-calendar-page">
+    <UiSectionHeader
+      title="Availability / Calendar"
+      subtitle="Manage schedule class sessions and time-off slots."
+      class="mb-6"
+    >
+      <template #actions>
+        <VBtn
+          color="primary"
+          prepend-icon="ri-add-line"
+          @click="openCreateDialog(DEFAULT_DEMO_DATE, 9)"
+        >
+          Add schedule
+        </VBtn>
+      </template>
+    </UiSectionHeader>
+
+    <VCard
+      variant="outlined"
+      class="bg-surface schedule-calendar-card"
+      :elevation="0"
+    >
+      <!-- Calendar Header Navigation -->
+      <VCardText class="d-flex align-center justify-space-between flex-wrap gap-4 py-4 px-6">
+        <div class="d-flex align-center flex-wrap gap-3">
+          <div class="d-flex align-center gap-2">
+            <IconBtn
+              variant="outlined"
+              density="comfortable"
+              aria-label="Previous period"
+              @click="navigateCalendar(-1)"
+            >
+              <VIcon
+                icon="ri-arrow-left-s-line"
+                aria-hidden="true"
+              />
+            </IconBtn>
+            <IconBtn
+              variant="outlined"
+              density="comfortable"
+              aria-label="Next period"
+              @click="navigateCalendar(1)"
+            >
+              <VIcon
+                icon="ri-arrow-right-s-line"
+                aria-hidden="true"
+              />
+            </IconBtn>
           </div>
+
+          <VBtn
+            variant="outlined"
+            density="comfortable"
+            @click="navigateToday"
+          >
+            Today
+          </VBtn>
+
+          <h2 class="text-h5 font-weight-medium ms-2 mb-0 tabular-nums">
+            {{ dateRangeText }}
+          </h2>
         </div>
 
-        <VCard>
-          <!-- Calendar Header Navigation -->
-          <VCardText class="d-flex align-center justify-space-between flex-wrap gap-4 py-4 px-6">
-            <div class="d-flex align-center flex-wrap gap-4">
-              <div class="d-flex align-center gap-2">
-                <VBtn
-                  icon="ri-arrow-left-s-line"
-                  variant="outlined"
-                  density="comfortable"
-                  @click="navigateWeek(-1)"
-                />
-                <VBtn
-                  icon="ri-arrow-right-s-line"
-                  variant="outlined"
-                  density="comfortable"
-                  @click="navigateWeek(1)"
-                />
-              </div>
-              
-              <VBtn
-                variant="outlined"
-                density="comfortable"
-                class="text-capitalize"
-                @click="navigateToday"
-              >
-                Today
-              </VBtn>
+        <!-- View Toggle Group -->
+        <VBtnToggle
+          v-model="viewType"
+          mandatory
+          class="custom-toggle-group"
+          aria-label="Calendar view mode"
+        >
+          <VBtn
+            value="week"
+            class="px-4"
+          >
+            Week
+          </VBtn>
+          <VBtn
+            value="day"
+            class="px-4"
+          >
+            Day
+          </VBtn>
+        </VBtnToggle>
+      </VCardText>
 
-              <h2 class="text-h5 font-weight-medium ms-2 mb-0">
-                {{ dateRangeText }}
-              </h2>
-            </div>
+      <VDivider />
 
-            <!-- View Toggle Group -->
-            <VBtnToggle
-              v-model="viewType"
-              mandatory
-              class="custom-toggle-group"
+      <!-- FullCalendar Grid -->
+      <div class="schedule-fc-scroll">
+        <div :class="{ 'schedule-fc-inner': viewType === 'week' }">
+          <ClientOnly>
+            <FullCalendar
+              ref="calendarRef"
+              :options="calendarOptions"
             >
-              <VBtn value="week" class="px-4">Week</VBtn>
-              <VBtn value="day" class="px-4">Day</VBtn>
-            </VBtnToggle>
-          </VCardText>
-
-          <VDivider />
-
-          <!-- Calendar View Section -->
-          <div class="calendar-wrapper overflow-auto">
-            <!-- 7-Day Week View -->
-            <div v-if="viewType === 'week'" class="calendar-grid d-flex flex-column" style="min-width: 900px;">
-              <!-- Days Header Row -->
-              <div class="d-flex border-b header-row bg-surface">
-                <!-- Spacer for Time Labels Column -->
-                <div class="time-header-spacer border-e" style="width: 80px; shrink: 0;"></div>
-                
-                <!-- Day Names Columns -->
-                <div 
-                  v-for="day in getWeekDays" 
-                  :key="day.dateStr"
-                  class="flex-grow-1 flex-shrink-0 text-center py-3 border-e d-flex flex-column align-center justify-center"
-                  style="width: 0;"
+              <template #eventContent="{ event }">
+                <div
+                  v-if="event.extendedProps.scheduleEvent"
+                  class="schedule-slot-content"
                 >
-                  <span class="text-caption text-medium-emphasis font-weight-regular mb-1">
-                    {{ day.dayName }}
+                  <span class="text-caption font-weight-regular tabular-nums line-clamp-1">
+                    {{ event.extendedProps.scheduleEvent.startTime }} - {{ event.extendedProps.scheduleEvent.endTime }}
                   </span>
-                  
-                  <!-- Today Circle Highlight -->
-                  <div 
-                    :class="[
-                      'day-number-wrapper d-flex align-center justify-center rounded-circle',
-                      day.isToday ? 'bg-primary text-white font-weight-medium' : 'text-high-emphasis font-weight-medium'
-                    ]"
-                    style="width: 28px; height: 28px; font-size: 15px;"
-                  >
-                    {{ day.dayNumber }}
-                  </div>
+                  <span class="text-body-2 font-weight-medium line-clamp-2 mt-1">
+                    {{ event.extendedProps.scheduleEvent.title }}
+                  </span>
                 </div>
+              </template>
+            </FullCalendar>
+
+            <template #fallback>
+              <div class="pa-6">
+                <VSkeletonLoader type="table-heading, table-row@6" />
               </div>
-
-              <!-- Hourly Rows Area -->
-              <div class="d-flex position-relative bg-surface">
-                <!-- Time Labels Column -->
-                <div class="time-labels-col d-flex flex-column border-e" style="width: 80px; shrink: 0;">
-                  <div 
-                    v-for="slot in timeSlots" 
-                    :key="slot.hour" 
-                    class="time-slot-label text-end pe-3 text-caption text-medium-emphasis border-b d-flex align-center justify-end"
-                    :style="{ height: `${slotHeight}px` }"
-                  >
-                    {{ slot.label }}
-                  </div>
-                </div>
-
-                <!-- Grid Columns for days -->
-                <div class="flex-grow-1 d-flex position-relative">
-                  <!-- Day Grid Columns -->
-                  <div 
-                    v-for="day in getWeekDays" 
-                    :key="day.dateStr"
-                    class="day-grid-column flex-grow-1 flex-shrink-0 border-e position-relative"
-                    style="width: 0;"
-                  >
-                    <!-- Background slots lines -->
-                    <div 
-                      v-for="slot in timeSlots" 
-                      :key="slot.hour" 
-                      class="grid-hour-cell border-b cursor-pointer hover-cell transition-all"
-                      :style="{ height: `${slotHeight}px` }"
-                      @click="openCreateDialog(day.dateStr, slot.hour)"
-                    ></div>
-
-                    <!-- Events Container -->
-                    <div class="events-container absolute inset-0 pointer-events-none">
-                      <div
-                        v-for="evt in eventsByDate[day.dateStr] || []"
-                        :key="evt.id"
-                        class="event-card pointer-events-auto position-absolute px-3 py-2 rounded shadow-sm cursor-pointer transition-all d-flex flex-column justify-center"
-                        :style="[
-                          getEventPosition(evt), 
-                          { left: '4px', right: '4px' }
-                        ]"
-                        :class="[
-                          evt.type === 'class' 
-                            ? 'schedule-class border-s border-s-lg border-primary' 
-                            : 'schedule-time-off border-s border-s-lg border-secondary'
-                        ]"
-                        @click.stop="openEventDetails(evt)"
-                      >
-                        <span class="text-caption font-weight-regular line-clamp-1 mb-0.5">
-                          {{ evt.startTime }} - {{ evt.endTime }}
-                        </span>
-                        <span class="text-body-2 font-weight-medium line-clamp-2">
-                          {{ evt.title }}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Single Day View -->
-            <div v-else class="calendar-grid d-flex flex-column">
-              <!-- Day Header Selector -->
-              <div class="d-flex border-b bg-surface py-3 px-6 align-center justify-space-between">
-                <div class="d-flex align-center gap-2">
-                  <VBtn
-                    v-for="(day, idx) in getWeekDays"
-                    :key="day.dateStr"
-                    :variant="selectedDayOffset === idx ? 'flat' : 'outlined'"
-                    :color="selectedDayOffset === idx ? 'primary' : 'default'"
-                    class="rounded-pill text-capitalize"
-                    density="comfortable"
-                    @click="selectedDayOffset = idx"
-                  >
-                    {{ day.dayName }} {{ day.dayNumber }}
-                  </VBtn>
-                </div>
-              </div>
-
-              <!-- Day Hour Rows -->
-              <div class="d-flex position-relative bg-surface">
-                <!-- Time Labels -->
-                <div class="time-labels-col d-flex flex-column border-e" style="width: 80px; shrink: 0;">
-                  <div 
-                    v-for="slot in timeSlots" 
-                    :key="slot.hour" 
-                    class="time-slot-label text-end pe-3 text-caption text-medium-emphasis border-b d-flex align-center justify-end"
-                    :style="{ height: `${slotHeight}px` }"
-                  >
-                    {{ slot.label }}
-                  </div>
-                </div>
-
-                <!-- Active Day Column -->
-                <div class="flex-grow-1 position-relative">
-                  <div 
-                    v-for="slot in timeSlots" 
-                    :key="slot.hour" 
-                    class="grid-hour-cell border-b cursor-pointer hover-cell transition-all"
-                    :style="{ height: `${slotHeight}px` }"
-                    @click="openCreateDialog(getWeekDays[selectedDayOffset].dateStr, slot.hour)"
-                  ></div>
-
-                  <!-- Events container -->
-                  <div class="events-container absolute inset-0 pointer-events-none">
-                    <div
-                      v-for="evt in eventsByDate[getWeekDays[selectedDayOffset].dateStr] || []"
-                      :key="evt.id"
-                      class="event-card pointer-events-auto position-absolute px-4 py-3 rounded shadow-sm cursor-pointer transition-all d-flex flex-column justify-center"
-                      :style="[
-                        getEventPosition(evt), 
-                        { left: '16px', right: '16px' }
-                      ]"
-                      :class="[
-                        evt.type === 'class' 
-                          ? 'schedule-class border-s border-s-lg border-primary' 
-                          : 'schedule-time-off border-s border-s-lg border-secondary'
-                      ]"
-                      @click.stop="openEventDetails(evt)"
-                    >
-                      <span class="text-caption font-weight-regular mb-1">
-                        {{ evt.startTime }} - {{ evt.endTime }}
-                      </span>
-                      <span class="text-subtitle-2 font-weight-medium">
-                        {{ evt.title }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </VCard>
-
+            </template>
+          </ClientOnly>
+        </div>
+      </div>
+    </VCard>
 
     <!-- ─────────────────────── Detail Dialog ─────────────────────── -->
     <ScheduleDetailsDialog
@@ -559,33 +485,50 @@ const scoreHistoryAttempts = computed(() => {
       {{ snackbarText }}
     </VSnackbar>
 
-
     <!-- ─────────────────────── Create Dialog ─────────────────────── -->
-    <VDialog v-model="createDialog" max-width="450">
+    <VDialog
+      v-model="createDialog"
+      max-width="450"
+      aria-labelledby="create-schedule-title"
+    >
       <VCard>
-        <VCardTitle class="d-flex align-center justify-space-between py-4">
-          <span class="text-h6 font-weight-medium">New Availability / Event</span>
-          <VBtn
-            icon="ri-close-line"
+        <VCardTitle
+          id="create-schedule-title"
+          class="d-flex align-center justify-space-between py-4"
+        >
+          <span class="text-h6 font-weight-medium">New availability / event</span>
+          <IconBtn
             variant="text"
             density="comfortable"
+            aria-label="Close dialog"
             @click="createDialog = false"
-          />
+          >
+            <VIcon
+              icon="ri-close-line"
+              aria-hidden="true"
+            />
+          </IconBtn>
         </VCardTitle>
         <VDivider />
         <VCardText class="py-6">
           <VRow class="gap-y-4">
-            <VCol cols="12" class="py-0">
+            <VCol
+              cols="12"
+              class="py-0"
+            >
               <VTextField
                 v-model="newEventTitle"
-                label="Event Title"
+                label="Event title"
                 placeholder="e.g. DPS-Adaptive-8C or Time Off"
                 density="comfortable"
                 hide-details
               />
             </VCol>
-            
-            <VCol cols="12" class="py-0">
+
+            <VCol
+              cols="12"
+              class="py-0"
+            >
               <VTextField
                 v-model="newEventDate"
                 label="Date"
@@ -595,30 +538,51 @@ const scoreHistoryAttempts = computed(() => {
               />
             </VCol>
 
-            <VCol cols="6" class="py-0">
+            <VCol
+              cols="6"
+              class="py-0"
+            >
               <VTextField
                 v-model="newEventStartTime"
-                label="Start Time"
+                label="Start time"
                 type="time"
                 density="comfortable"
                 hide-details
               />
             </VCol>
 
-            <VCol cols="6" class="py-0">
+            <VCol
+              cols="6"
+              class="py-0"
+            >
               <VTextField
                 v-model="newEventEndTime"
-                label="End Time"
+                label="End time"
                 type="time"
                 density="comfortable"
                 hide-details
               />
             </VCol>
 
-            <VCol cols="12" class="py-0">
-              <VRadioGroup v-model="newEventType" inline label="Event Type">
-                <VRadio label="Class Session" value="class" color="primary" />
-                <VRadio label="Time Off" value="time_off" color="secondary" />
+            <VCol
+              cols="12"
+              class="py-0"
+            >
+              <VRadioGroup
+                v-model="newEventType"
+                inline
+                label="Event type"
+              >
+                <VRadio
+                  label="Class session"
+                  value="class"
+                  color="primary"
+                />
+                <VRadio
+                  label="Time off"
+                  value="time_off"
+                  color="secondary"
+                />
               </VRadioGroup>
             </VCol>
           </VRow>
@@ -628,134 +592,185 @@ const scoreHistoryAttempts = computed(() => {
           <VBtn
             variant="outlined"
             color="secondary"
-            class="text-capitalize"
             @click="createDialog = false"
           >
             Cancel
           </VBtn>
           <VBtn
-            variant="flat"
             color="primary"
-            class="text-capitalize"
-            :disabled="!newEventTitle"
+            :disabled="!newEventTitle.trim()"
             @click="saveNewEvent"
           >
-            Add Schedule
+            Add schedule
           </VBtn>
         </VCardActions>
       </VCard>
     </VDialog>
-    </section>
-  </template>
+  </section>
+</template>
 
-<style scoped>
-.calendar-wrapper {
-  max-height: calc(100vh - 350px);
-}
+<style lang="scss">
+@use "@core/scss/template/libs/full-calendar.scss";
 
-.hover-cell {
-  background-color: transparent;
-}
+.schedule-calendar-page {
+  .schedule-calendar-card {
+    border-radius: 12px;
+  }
 
-.hover-cell:hover {
-  background-color: rgba(var(--v-theme-primary), 0.03);
-}
+  .schedule-fc-scroll {
+    overflow-x: auto;
+  }
 
-.event-card {
-  transition: all 0.2s ease;
-  z-index: 10;
-}
+  .schedule-fc-inner {
+    min-inline-size: 900px;
+  }
 
-.event-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08) !important;
-  filter: brightness(0.96);
-  z-index: 20;
-}
+  .fc {
+    --fc-border-color: rgba(var(--v-border-color), var(--v-border-opacity));
 
-.line-clamp-1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+    .fc-scrollgrid {
+      border: none;
+    }
 
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+    .fc-col-header-cell {
+      background-color: rgb(var(--v-theme-surface));
+      border-inline-end: 1px solid var(--fc-border-color) !important;
+      padding-block: 6px;
+    }
 
-/* Scrollbar adjustment */
-.calendar-wrapper::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+    .fc-col-header-cell:last-child {
+      border-inline-end: none !important;
+    }
 
-.calendar-wrapper::-webkit-scrollbar-track {
-  background: transparent;
-}
+    .fc-col-header-cell-cushion {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+    }
 
-.calendar-wrapper::-webkit-scrollbar-thumb {
-  background: var(--v-theme-perfect-scrollbar-thumb, #dbdade);
-  border-radius: 4px;
-}
+    .fc-timegrid-axis-cushion {
+      font-size: 0.75rem;
+      color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+    }
 
-.schedule-class {
-  background-color: rgba(var(--v-theme-primary), 0.08) !important;
-}
-.schedule-class,
-.schedule-class span {
-  color: rgb(var(--v-theme-primary-main)) !important;
-}
+    .fc-timegrid-slot {
+      block-size: 5rem;
+    }
 
-.schedule-time-off {
-  background-color: rgba(var(--v-theme-secondary), 0.08) !important;
-}
-.schedule-time-off,
-.schedule-time-off span {
-  color: rgb(var(--v-theme-secondary)) !important;
-}
+    .fc-timegrid-slot-label-cushion {
+      font-size: 0.75rem;
+      color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    }
 
-:deep(.custom-toggle-group) {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12) !important;
-  border-radius: 8px !important;
-  padding: 4px !important;
-  background-color: rgb(var(--v-theme-surface)) !important;
-  height: 44px !important;
-  align-items: center;
-  display: inline-flex;
-  box-shadow: none !important;
+    .fc-timegrid-event-harness {
+      inset-inline: 2px !important;
+    }
 
-  .v-btn {
-    border-radius: 6px !important;
-    height: 36px !important;
-    min-width: 70px !important;
-    margin: 0 !important;
-    border: none !important;
-    background-color: transparent !important;
-    color: rgba(var(--v-theme-on-surface), 0.7) !important;
-    box-shadow: none !important;
-    text-transform: capitalize !important;
+    .fc-timegrid-event {
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 6px !important;
+      box-shadow: none !important;
+      padding: 8px 10px !important;
+      cursor: pointer;
+      transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
 
-    &.v-btn--active {
-      background-color: rgba(var(--v-theme-primary), 0.08) !important;
+    .schedule-fc-event--class {
+      background-color: rgba(var(--v-theme-primary), 0.1) !important;
+      border-inline-start: 3px solid rgb(var(--v-theme-primary)) !important;
       color: rgb(var(--v-theme-primary)) !important;
-      font-weight: 500 !important;
-      
-      .v-btn__overlay {
-        opacity: 0 !important;
+    }
+
+    .schedule-fc-event--time-off {
+      background-color: rgba(var(--v-theme-secondary), 0.1) !important;
+      border-inline-start: 3px solid rgb(var(--v-theme-secondary)) !important;
+      color: rgb(var(--v-theme-secondary)) !important;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .fc-timegrid-event:hover {
+        opacity: 0.88;
       }
     }
 
-    &:not(.v-btn--active):hover {
-      background-color: rgba(var(--v-theme-on-surface), 0.04) !important;
+    .fc-timegrid-col-events {
+      margin: 0 !important;
+    }
+
+    .fc-timegrid-slots td.fc-timegrid-slot-lane {
+      cursor: pointer;
     }
   }
 
-  &.v-btn-group--divided .v-btn:not(:last-child) {
-    border-inline-end-color: transparent !important;
+  .schedule-slot-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    block-size: 100%;
+  }
+
+  .line-clamp-1 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .custom-toggle-group {
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12) !important;
+    border-radius: 8px !important;
+    padding: 4px !important;
+    background-color: rgb(var(--v-theme-surface)) !important;
+    block-size: 44px !important;
+    align-items: center;
+    display: inline-flex;
+    box-shadow: none !important;
+
+    .v-btn {
+      border-radius: 6px !important;
+      block-size: 36px !important;
+      min-inline-size: 70px !important;
+      margin: 0 !important;
+      border: none !important;
+      background-color: transparent !important;
+      color: rgba(var(--v-theme-on-surface), 0.7) !important;
+      box-shadow: none !important;
+      text-transform: capitalize !important;
+
+      &.v-btn--active {
+        background-color: rgba(var(--v-theme-primary), 0.08) !important;
+        color: rgb(var(--v-theme-primary)) !important;
+        font-weight: 500 !important;
+
+        .v-btn__overlay {
+          opacity: 0 !important;
+        }
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:not(.v-btn--active):hover {
+          background-color: rgba(var(--v-theme-on-surface), 0.04) !important;
+        }
+      }
+    }
+
+    &.v-btn-group--divided .v-btn:not(:last-child) {
+      border-inline-end-color: transparent !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-calendar-page .fc .fc-timegrid-event {
+    transition: none !important;
   }
 }
 </style>

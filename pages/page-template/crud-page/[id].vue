@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CrudPageStudent } from '@/composables/useCrudPageDemo'
+import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 import { requiredValidator } from '@core/utils/validators'
 
 definePageMeta({ sidebarRoute: 'page-template-crud-page' })
@@ -64,17 +65,24 @@ const copyUsername = async () => {
 <template>
   <section>
     <template v-if="student">
-      <header class="d-flex align-center flex-wrap gap-4 mb-6">
-        <IconBtn color="secondary" aria-label="Back to student list" :to="{ name: 'page-template-crud-page' }">
-          <VIcon icon="ri-arrow-left-line" aria-hidden="true" />
-          <VTooltip activator="parent" location="top">Back</VTooltip>
-        </IconBtn>
-        <VAvatar size="34" color="grey-50" class="avatar-subtle-border" aria-hidden="true">
-          <span class="text-caption font-weight-medium text-high-emphasis">{{ initials }}</span>
-        </VAvatar>
-        <div class="flex-grow-1"><h1 class="text-h5 font-weight-medium text-high-emphasis mb-0">{{ student.name }}</h1><p class="text-body-2 text-medium-emphasis mb-0">{{ student.username }}</p></div>
-        <TemplatePrompt template="crud" />
-      </header>
+      <UiSectionHeader
+        :back="{ name: 'page-template-crud-page' }"
+        back-label="Back to student list"
+        class="mb-6"
+      >
+        <template #prepend>
+          <VAvatar size="34" color="grey-50" class="avatar-subtle-border" aria-hidden="true">
+            <span class="text-caption font-weight-medium text-high-emphasis">{{ initials }}</span>
+          </VAvatar>
+        </template>
+
+        <h1 class="text-h4 font-weight-medium text-high-emphasis mb-0">{{ student.name }}</h1>
+        <p class="text-body-2 text-medium-emphasis mb-0">{{ student.username }}</p>
+
+        <template #actions>
+          <TemplatePrompt template="crud" />
+        </template>
+      </UiSectionHeader>
       <VTabs v-model="activeTab" class="v-tabs-bordered mb-6" aria-label="Student information">
         <VTab value="details">Student details</VTab>
         <VTab value="parent">Parent information</VTab>

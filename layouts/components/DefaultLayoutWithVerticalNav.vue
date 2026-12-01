@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { appNavItems, bottomNavItems, kitNavItems } from '@/navigation/vertical'
+import { appNavItems, bottomNavItems, kitSidebarItems, showcaseSidebarItems } from '@/navigation/vertical'
 import { themeConfig } from '@themeConfig'
 
 // Components
@@ -15,14 +15,21 @@ import NavBarI18n from '@core/components/I18n.vue'
 // @layouts plugin
 import { VerticalNavLayout } from '@layouts'
 
-const { showKit, isKitRoute } = useKitMode()
-const activeNavItems = computed(() => (showKit && isKitRoute.value ? kitNavItems : appNavItems))
+const { showKit, isKitRoute, kitSection } = useKitMode()
+const isKitSidebar = computed(() => showKit && isKitRoute.value)
+const activeNavItems = computed(() => {
+  if (!isKitSidebar.value)
+    return appNavItems
+
+  return kitSection.value === 'showcase' ? showcaseSidebarItems : kitSidebarItems
+})
 </script>
 
 <template>
   <VerticalNavLayout
     :nav-items="activeNavItems"
     :bottom-nav-items="bottomNavItems"
+    :disable-nav-collapse="isKitSidebar"
   >
     <!-- 👉 navbar -->
     <template #navbar="{ toggleVerticalOverlayNavActive }">

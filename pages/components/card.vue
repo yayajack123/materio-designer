@@ -13,31 +13,49 @@ const eventSaved = ref(false)
 const isLoading = ref(true)
 const isDisabled = ref(true)
 
+const cardVariants = ['outlined', 'elevated', 'flat', 'tonal'] as const
+const previewVariant = ref<typeof cardVariants[number]>('outlined')
+const previewShowActions = ref(true)
+const previewLoading = ref(false)
+const previewDisabled = ref(false)
+
+const previewDirty = computed(() =>
+  previewVariant.value !== 'outlined'
+  || !previewShowActions.value
+  || previewLoading.value
+  || previewDisabled.value,
+)
+
+const resetPreview = () => {
+  previewVariant.value = 'outlined'
+  previewShowActions.value = true
+  previewLoading.value = false
+  previewDisabled.value = false
+  previewStatus.value = 'Fill in the demo form or trigger an action to test card interactions.'
+}
+
 const handleLogin = () => {
   previewStatus.value = email.value.trim()
     ? `Demo login submitted for ${email.value.trim()}.`
     : 'Enter an email address to test the login card.'
 }
 
-const usage = `<VCard class="mx-auto" max-width="400" elevation="0">
-  <VCardItem>
-    <VCardTitle>Login to your account</VCardTitle>
-    <VCardSubtitle>Enter your email below to login to your account</VCardSubtitle>
-    <template #append>
-      <VBtn variant="text" size="small">Sign Up</VBtn>
-    </template>
-  </VCardItem>
+const previewCode = computed(() => {
+  const attrs = [
+    'class="mx-auto"',
+    'max-width="400"',
+    `variant="${previewVariant.value}"`,
+    previewVariant.value === 'elevated' ? ':elevation="2"' : ':elevation="0"',
+    previewLoading.value ? 'loading' : '',
+    previewDisabled.value ? 'disabled' : '',
+  ].filter(Boolean)
 
-  <VCardText class="d-flex flex-column gap-4 pt-2">
-    <VTextField v-model="email" label="Email" type="email" placeholder="m@example.com" />
-    <VTextField v-model="password" label="Password" type="password" />
-  </VCardText>
+  const actionsBlock = previewShowActions.value
+    ? `\n\n  <VCardActions class="flex-column gap-2 px-4 pb-4">\n    <VBtn block variant="flat" color="primary" @click="handleLogin">Login</VBtn>\n    <VBtn block variant="outlined">Login with Google</VBtn>\n  </VCardActions>`
+    : ''
 
-  <VCardActions class="flex-column gap-2 px-4 pb-4">
-    <VBtn block variant="flat" color="primary" @click="handleLogin">Login</VBtn>
-    <VBtn block variant="outlined">Login with Google</VBtn>
-  </VCardActions>
-</VCard>`
+  return `<VCard ${attrs.join(' ')}>\n  <VCardItem>\n    <VCardTitle>Login to your account</VCardTitle>\n    <VCardSubtitle>Enter your email below to login to your account</VCardSubtitle>\n    <template #append>\n      <VBtn variant="text" size="small">Sign Up</VBtn>\n    </template>\n  </VCardItem>\n\n  <VCardText class="d-flex flex-column gap-4 pt-2">\n    <VTextField v-model="email" label="Email" type="email" placeholder="m@example.com" />\n    <VTextField v-model="password" label="Password" type="password" />\n  </VCardText>${actionsBlock}\n</VCard>`
+})
 
 const api = [
   { name: 'variant / elevation', type: 'string / number', description: 'Surface treatment (elevated, flat, tonal, outlined) and elevation level.' },
@@ -60,13 +78,23 @@ const accessibility = [
     component-name="VCard"
     source="spec/design.md; @core/components/cards"
     overview="VCard uses the semantic surface color and pairs VCardItem, VCardText, and VCardActions to build authentication cards, compact summaries, and media cards."
-    :usage="usage"
+    :usage="previewCode"
     :api="api"
     :accessibility="accessibility"
+    :preview-feedback="previewStatus"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
   >
     <template #preview>
-      <div class="d-flex flex-column align-center">
-        <VCard class="card-doc__bordered w-100" max-width="400" elevation="0">
+      <VCard
+        class="w-100"
+        :class="previewVariant === 'outlined' ? 'card-doc__bordered' : ''"
+        max-width="400"
+        :variant="previewVariant"
+        :elevation="previewVariant === 'elevated' ? 2 : 0"
+        :loading="previewLoading"
+        :disabled="previewDisabled"
+      >
           <VCardItem class="pb-2">
             <VCardTitle class="text-h5 font-weight-medium">
               Login to your account
@@ -117,25 +145,26 @@ const accessibility = [
             </div>
           </VCardText>
 
-          <div class="d-flex flex-column gap-3 px-6 pb-6 pt-0">
-            <VBtn block variant="flat" color="primary" @click="handleLogin">
-              Login
-            </VBtn>
-            <VBtn
-              block
-              variant="outlined"
-              prepend-icon="ri-google-line"
-              @click="previewStatus = 'Google OAuth triggered (demo).'"
-            >
-              Login with Google
-            </VBtn>
-          </div>
-        </VCard>
-
-        <p role="status" class="text-body-2 text-medium-emphasis mt-4 mb-0 text-center">
-          {{ previewStatus }}
-        </p>
-      </div>
+        <div v-if="previewShowActions" class="d-flex flex-column gap-3 px-6 pb-6 pt-0">
+          <VBtn block variant="flat" color="primary" @click="handleLogin">
+            Login
+          </VBtn>
+          <VBtn
+            block
+            variant="outlined"
+            prepend-icon="ri-google-line"
+            @click="previewStatus = 'Google OAuth triggered (demo).'"
+          >
+            Login with Google
+          </VBtn>
+        </div>
+      </VCard>
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewVariant" label="Variant" :items="cardVariants" hide-details />
+      <VSwitch v-model="previewShowActions" label="Show actions" hide-details />
+      <VSwitch v-model="previewLoading" label="Loading" hide-details />
+      <VSwitch v-model="previewDisabled" label="Disabled" hide-details />
     </template>
 
     <template #variants>

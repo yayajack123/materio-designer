@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-11-30T03:58:46.945Z",
         "reason": "Agent review: both 16px borders use the surface theme color to mask the inset of the Figma variant card while retaining the shared master/variant table grid. They are neutral spacing geometry on both sides, not accent borders; the user requested the Figma card treatment and aligned columns."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "@core/components/TiptapEditor.vue"
+        ],
+        "createdAt": "2026-12-01T01:54:52.102Z",
+        "reason": "Agent review: the only side-tab finding targets .tiptap blockquote; its inline border identifies quoted article content rather than a decorative card accent."
       }
     ]
   }

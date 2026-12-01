@@ -5,18 +5,33 @@ import CodeHighlight from '@/components/ui/CodeHighlight.vue'
 definePageMeta({ sidebarRoute: 'components-code-highlight' })
 useHead({ title: 'Code Highlight' })
 
-const sample = `<VBtn color="primary" @click="save">
-  Save changes
-</VBtn>`
-const usage = `<script setup lang="ts">
+type CodeLanguage = 'vue' | 'ts' | 'json' | 'bash' | 'css'
+
+const languages: CodeLanguage[] = ['vue', 'ts', 'json', 'bash', 'css']
+const snippets: Record<CodeLanguage, string> = {
+  vue: `<VBtn color="primary" @click="save">\n  Save changes\n</VBtn>`,
+  ts: `interface Student {\n  id: string\n  name: string\n  active: boolean\n}`,
+  json: `{\n  "status": "ready",\n  "itemsPerPage": 10\n}`,
+  bash: `pnpm verify && pnpm build`,
+  css: `.doc-preview-stage {\n  min-block-size: 160px;\n}`,
+}
+
+const previewLanguage = ref<CodeLanguage>('vue')
+const previewDirty = computed(() => previewLanguage.value !== 'vue')
+const resetPreview = () => {
+  previewLanguage.value = 'vue'
+}
+
+const previewCode = computed(() => `<script setup lang="ts">
 import CodeHighlight from '@/components/ui/CodeHighlight.vue'
 
-const example = '<VBtn color="primary">Save</VBtn>'
+const example = ${JSON.stringify(snippets[previewLanguage.value])}
 <\/script>
 
 <template>
-  <CodeHighlight :code="example" language="vue" />
-</template>`
+  <CodeHighlight :code="example" language="${previewLanguage.value}" />
+</template>`)
+
 const api = [
   { name: 'code', type: 'string', description: 'Required source text to display and copy.' },
   { name: 'language', type: "'vue' | 'ts' | 'js' | 'html' | 'css' | 'json' | 'bash'", description: 'Syntax language; defaults to vue.' },
@@ -31,8 +46,25 @@ const accessibility = [
 </script>
 
 <template>
-  <BaseComponentDoc title="Code Highlight" description="Display and copy syntax-highlighted code examples." component-name="CodeHighlight" source="components/ui/CodeHighlight.vue" overview="A theme-aware, read-only code block with copy feedback." :usage="usage" :api="api" :accessibility="accessibility">
-    <template #preview><CodeHighlight :code="sample" language="vue" /></template>
+  <BaseComponentDoc
+    title="Code Highlight"
+    description="Display and copy syntax-highlighted code examples."
+    component-name="CodeHighlight"
+    source="components/ui/CodeHighlight.vue"
+    overview="A theme-aware, read-only code block with copy feedback."
+    :usage="previewCode"
+    :api="api"
+    :accessibility="accessibility"
+    preview-stage-layout="block"
+    :preview-dirty="previewDirty"
+    @reset-preview="resetPreview"
+  >
+    <template #preview>
+      <CodeHighlight :code="snippets[previewLanguage]" :language="previewLanguage" />
+    </template>
+    <template #preview-controls>
+      <VSelect v-model="previewLanguage" label="Language" :items="languages" hide-details />
+    </template>
     <template #variants>
       <div class="d-flex flex-column gap-6">
         <div><h3 class="text-h6 mb-3">TypeScript</h3><CodeHighlight :code="`const message: string = 'Hello, Materio!'`" language="ts" /></div>

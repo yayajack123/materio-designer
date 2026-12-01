@@ -1,5 +1,10 @@
 import { AppContentLayoutNav, NavbarType } from '@layouts/enums'
-import { injectionKeyIsVerticalNavHovered } from '@layouts/symbols'
+import {
+  injectionKeyDisableNavCollapse,
+  injectionKeyIsVerticalNavHovered,
+  injectionKeyPreviewOverlayOverride,
+  injectionKeyVerticalNavCollapsedOverride,
+} from '@layouts/symbols'
 import { _setDirAttr } from '@layouts/utils'
 
 // ℹ️ We should not import themeConfig here but in urgency we are doing it for now
@@ -94,8 +99,16 @@ export const useLayoutConfigStore = defineStore('layoutConfig', () => {
   */
   const isVerticalNavMini = (isVerticalNavHovered: Ref<boolean> | null = null) => {
     const isVerticalNavHoveredLocal = isVerticalNavHovered || inject(injectionKeyIsVerticalNavHovered) || ref(false)
+    const disableNavCollapse = inject(injectionKeyDisableNavCollapse, ref(false))
+    const collapsedOverride = inject(injectionKeyVerticalNavCollapsedOverride, null)
+    const overlayOverride = inject(injectionKeyPreviewOverlayOverride, null)
 
-    return computed(() => isVerticalNavCollapsed.value && !isVerticalNavHoveredLocal.value && !isLessThanOverlayNavBreakpoint.value)
+    return computed(() => {
+      const collapsed = collapsedOverride ? collapsedOverride.value : isVerticalNavCollapsed.value
+      const isOverlay = overlayOverride ? overlayOverride.value : isLessThanOverlayNavBreakpoint.value
+
+      return !disableNavCollapse.value && collapsed && !isVerticalNavHoveredLocal.value && !isOverlay
+    })
   }
 
   return {

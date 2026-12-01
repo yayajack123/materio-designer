@@ -4,7 +4,7 @@ import { layoutConfig } from '@layouts'
 import { TransitionExpand, VerticalNavLink } from '@layouts/components'
 import { canViewNavMenuGroup } from '@layouts/plugins/casl'
 import { useLayoutConfigStore } from '@layouts/stores/config'
-import { injectionKeyIsVerticalNavHovered } from '@layouts/symbols'
+import { injectionKeyIsVerticalNavHovered, injectionKeyPreviewActiveNav } from '@layouts/symbols'
 import type { NavGroup } from '@layouts/types'
 import { getDynamicI18nProps, isNavGroupActive, openGroups } from '@layouts/utils'
 
@@ -26,6 +26,21 @@ const hideTitleAndBadge = configStore.isVerticalNavMini()
   Docs: https://vuejs.org/api/composition-api-dependency-injection.html#inject
 */
 const isVerticalNavHovered = inject(injectionKeyIsVerticalNavHovered, ref(false))
+const previewActiveNav = inject(injectionKeyPreviewActiveNav, null)
+
+const isPreviewGroupActive = (children: NavGroup['children']): boolean => {
+  if (!previewActiveNav)
+    return false
+
+  return children.some(child => {
+    if ('children' in child)
+      return isPreviewGroupActive(child.children)
+
+    return Boolean(child.href && previewActiveNav.value === child.href)
+  })
+}
+
+const resolveGroupActive = () => (previewActiveNav ? isPreviewGroupActive(props.item.children) : isNavGroupActive(props.item.children, router))
 
 const isGroupActive = ref(false)
 const isGroupOpen = ref(false)
@@ -63,9 +78,9 @@ const collapseChildren = (children: NavGroup['children']) => {
   updates isActive & isOpen based on active state of group.
 */
 watch(
-  () => route.path,
+  [() => route.path, () => previewActiveNav?.value],
   () => {
-    const isActive = isNavGroupActive(props.item.children, router)
+    const isActive = resolveGroupActive()
 
     // Don't open group if vertical nav is collapsed and window size is more than overlay nav breakpoint
     isGroupOpen.value = isActive && !configStore.isVerticalNavMini(isVerticalNavHovered).value
@@ -118,7 +133,7 @@ watch(openGroups, val => {
   if (lastOpenedGroup === props.item.title)
     return
 
-  const isActive = isNavGroupActive(props.item.children, router)
+  const isActive = resolveGroupActive()
 
   // Goal of this watcher is to close inactive groups. So don't do anything for active groups.
   if (isActive)
