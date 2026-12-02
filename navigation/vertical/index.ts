@@ -66,6 +66,7 @@ export const kitNavItems = [
       { title: 'Login', to: { name: 'page-template-login' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Sidebar', to: { name: 'page-template-sidebar' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Signup', to: { name: 'page-template-signup' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Stat Card', to: { name: 'page-template-stat-card' }, icon: { icon: 'ri-circle-line' } },
     ],
   },
 ] satisfies VerticalNavItems

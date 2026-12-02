@@ -108,6 +108,7 @@ export default {
   },
   VSnackbar: {
     VBtn: {
+      color: 'on-primary',
       size: 'small',
     },
   },

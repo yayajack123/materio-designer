@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" focusable="false">
+  <path d="M20 34 39 40V89L20 100Z"/>
+  <path d="M62 40 82 34V100L62 89Z" fill-opacity=".7"/>
+  <path d="M62 40 82 34 62 65Z" fill-opacity=".12"/>
+  <path d="M0 10 50 24 20 42 0 34Z" fill-opacity=".85"/>
+  <path d="M20 42 100 10V34L50 49Z" fill-opacity=".6"/>
+</svg>

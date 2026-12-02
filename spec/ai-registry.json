@@ -24,11 +24,69 @@
       "path": "components/ui/UiSectionHeader.vue"
     },
     {
+      "name": "UiStatCard",
+      "path": "components/ui/UiStatCard.vue"
+    },
+    {
       "name": "UiTableView",
       "path": "components/ui/UiTableView.vue"
     }
   ],
   "contracts": [
+    {
+      "id": "chat-decision-board",
+      "componentName": "DecisionBoard / DecisionFormDialog",
+      "importPath": "@/components/chat-decision/DecisionBoard.vue",
+      "intent": "Edit a chatbot decision tree through successive question columns and validated content drafts.",
+      "anatomy": [
+        "Topic title and rename action",
+        "320px columns with opening messages and Subtopic/Back/End buttons",
+        "Message/button menus and local horizontal scroll region",
+        "DecisionFormDialog for name, message and button type drafts"
+      ],
+      "allowedVariants": [
+        "DecisionBoard: topic: DecisionTopic",
+        "Board emits rename, message(node), add(node), edit(node, button), delete(node, button), back",
+        "DecisionFormDialog: v-model, kind: topic | message | button, editing, initial: DecisionDraft, serverError; emits save(draft)"
+      ],
+      "whenToUse": [
+        "Booking Management chatbot content configuration",
+        "Editing nested topic choices with terminal support messages"
+      ],
+      "whenNotToUse": [
+        "Use the existing conversation chat components for live-message layouts.",
+        "Do not mutate domain content inside the board; parents own mutations and destructive confirmations.",
+        "Do not imply a connected chatbot or persisted backend from session-only fixtures."
+      ],
+      "goldenReference": "pages/page-template/chat-content/index.vue, pages/page-template/chat-content/[id].vue"
+    },
+    {
+      "id": "stat-card",
+      "componentName": "UiStatCard",
+      "importPath": "@/components/ui/UiStatCard.vue",
+      "intent": "Render read-only dashboard totals with consistent typography, spacing and optional semantic accents.",
+      "anatomy": [
+        "Metric label and formatted value",
+        "Optional icon, period and supporting text",
+        "Status bottom accent or period start accent"
+      ],
+      "allowedVariants": [
+        "variant: status | period | summary (default)",
+        "label: string; value: string | number, including zero",
+        "icon, period, supportingText: optional strings",
+        "color: primary | secondary | success | info | warning | error"
+      ],
+      "whenToUse": [
+        "Compact dashboard totals, status counts and period summaries",
+        "Blocks Stat Card dashboard examples"
+      ],
+      "whenNotToUse": [
+        "Do not put fetching or domain formatting inside the card.",
+        "Use chart components for data visualizations and tables for detailed records.",
+        "Do not add hover movement or button semantics to read-only metrics."
+      ],
+      "goldenReference": "pages/page-template/stat-card.vue, pages/page-template/digital-dashboard.vue, pages/dashboard-teacher.vue"
+    },
     {
       "id": "rich-text-editor",
       "componentName": "TiptapEditor",

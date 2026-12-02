@@ -6,6 +6,7 @@ Indeks 1 baris per komponen untuk AI dan developer. Kontrak lengkap (*Intent, An
 
 | Komponen | Path | Kapan Dipakai | Anti-Pattern Utama |
 | --- | --- | --- | --- |
+| `UiStatCard` | [UiStatCard.vue](../components/ui/UiStatCard.vue) | Total dashboard, status count, ringkasan periode; varian `status`, `period`, `summary` | Formatting dan data dimiliki parent; bukan wrapper grafik atau tombol |
 | `UiTableView` | [UiTableView.vue](../components/ui/UiTableView.vue) | Semua halaman listing/tabel dengan filter, tabs, loading, pagination | Jangan pakai raw `VDataTable` langsung |
 | `UiSectionHeader` | [UiSectionHeader.vue](../components/ui/UiSectionHeader.vue) | Header halaman listing/form/detail dengan back button konsisten (`IconBtn` flat `secondary`), `#prepend`/`#default`, dan `#actions` horizontal (maks. 1 primary CTA, sisanya `outlined`/`text`). Docs: `/components/section-header` | Jangan bikin `<header>` flex manual, back button `outlined`, atau 2 primary CTA |
 | `UiAutoComplete` | [UiAutoComplete.vue](../components/ui/UiAutoComplete.vue) | Autocomplete async/paginated dari API (`callback`) | Jangan pakai untuk list statis 3-5 item |
@@ -14,6 +15,8 @@ Indeks 1 baris per komponen untuk AI dan developer. Kontrak lengkap (*Intent, An
 | `TemplatePrompt` | [TemplatePrompt.vue](../components/ui/TemplatePrompt.vue) | Menampilkan prompt siap pakai pada halaman template demo | Hanya untuk halaman template/showcase |
 
 ## Core Vuetify & Template Components
+
+Chat decision editor: [DecisionBoard](../components/chat-decision/DecisionBoard.vue) renders the selected question path, message/action menus and terminal nodes; [DecisionFormDialog](../components/chat-decision/DecisionFormDialog.vue) edits topic names, messages and button types. [useChatDecisionDemo](../composables/useChatDecisionDemo.ts) owns session state. Reference: `/page-template/chat-content` under Booking Management.
 
 `TiptapEditor`: [source](../@core/components/TiptapEditor.vue), docs `/components/rich-text-editor`. HTML `v-model`, label/placeholder, formatting, readonly/disabled, errors, blur and exposed focus. Wrap in ClientOnly; parent owns validation and persistence. This is Tiptap, not CKEditor.
 

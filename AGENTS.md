@@ -103,6 +103,7 @@ When building a page or feature:
 1. Search for existing components before creating a new one.
 2. Reuse components in `@core/components`, `components`, and Vuetify components already used by the project.
 3. Follow existing APIs, naming, styling, and behavior.
+   For shared component logos in `themeConfig.app.logo`, use a factory (`() => h(AppBrandLogo)`) so each layout receives a fresh VNode. Do not reuse a mounted component VNode across page or layout instances.
 4. Avoid duplicate markup, duplicate tokens, and one-off patterns.
 5. If a pattern is used in more than one place, consider extracting it into a reusable component.
 6. Do not create a custom component that only wraps Vuetify without clear behavior or abstraction.

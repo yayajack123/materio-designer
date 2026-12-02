@@ -10,6 +10,7 @@ export const DESIGN_SYSTEM_ROUTE_PREFIXES = [
   '/page-template/login',
   '/page-template/sidebar',
   '/page-template/signup',
+  '/page-template/stat-card',
 ] as const
 
 export const KIT_ROUTE_PREFIXES = [

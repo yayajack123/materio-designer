@@ -1,3 +1,5 @@
+import { getFontOption } from '@/utils/designSystemCreate'
+
 export type DsAuditStatus = 'sesuai' | 'penyimpangan' | 'peluang-reuse' | 'perlu-verifikasi'
 
 export type DsImpactLevel = 'high' | 'medium' | 'low'
@@ -551,7 +553,7 @@ function evaluateRules(
           title: 'Elemen <button> mentah, bukan VBtn / IconBtn',
           evidence: `<button>${(el.textContent || '').trim().slice(0, 32) || '(tanpa teks)'}</button>`,
           ruleRef: 'spec/design.md §4 Buttons & Actions',
-          recommendation: 'Ganti dengan <VBtn> atau <IconBtn> agar memakai token button Poppins (15px/500), rounded="pill", elevation="0", dan focus ring standar.',
+          recommendation: 'Ganti dengan <VBtn> atau <IconBtn> agar memakai token button tema aktif (15px/500), rounded="pill", elevation="0", dan focus ring standar.',
         })
       }
     }
@@ -712,15 +714,18 @@ function evaluateRules(
   // 6. Typography token compliance on direct text nodes
   if (hasDirectTextContent(el) && !inCodeBlock && !inMarketingCanvas && !inCreatePreviewStage) {
     const fontFamily = computedStyle.fontFamily || ''
-    if (fontFamily && !fontFamily.toLowerCase().includes('poppins') && !el.classList.contains('v-icon')) {
+    const expectedStack = computedStyle.getPropertyValue('--ds-font').trim() || getFontOption('poppins').stack
+    const familyName = (stack: string) => stack.split(',')[0].replace(/['"]/g, '').trim()
+    const expectedFamily = familyName(expectedStack)
+    if (fontFamily && familyName(fontFamily).toLowerCase() !== expectedFamily.toLowerCase() && !el.classList.contains('v-icon')) {
       findings.push({
-        id: 'non-poppins-font',
+        id: 'theme-font-mismatch',
         status: 'penyimpangan',
         impact: 'medium',
-        title: 'Font family bukan Poppins',
-        evidence: `font-family: ${fontFamily.split(',')[0]}`,
+        title: `Font family bukan ${expectedFamily}`,
+        evidence: `font-family: ${fontFamily.split(',')[0]}; tema aktif: ${expectedFamily}`,
         ruleRef: 'spec/design.md §2 Typography Specification',
-        recommendation: 'Gunakan font dasar proyek Poppins melalui utility tipografi Vuetify (.text-h1 s/d .text-caption).',
+        recommendation: `Gunakan font tema aktif ${expectedFamily} melalui token --ds-font dan utility tipografi Vuetify (.text-h1 s/d .text-caption).`,
       })
     }
 

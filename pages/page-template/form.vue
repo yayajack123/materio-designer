@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppDateTimePicker from '@core/components/app-form-elements/AppDateTimePicker.vue'
 import type { Attachment } from '@/types/attachment'
 definePageMeta({ sidebarRoute: 'page-template-form' })
 useHead({ title: 'Form template' })
@@ -7,6 +8,7 @@ type Language = 'English' | 'Indonesia' | 'Mandarin'
 type Copy = { title: string; description: string }
 const languages: Language[] = ['English', 'Indonesia', 'Mandarin']
 const language = ref<Language>('Indonesia')
+const dateTimeConfig = { enableTime: true, dateFormat: 'Y-m-d\\TH:i', time_24hr: true }
 const initial = () => ({
   translations: {
     English: { title: '', description: '' },
@@ -74,7 +76,7 @@ function discard() {
           </VCard>
           <VCard variant="outlined" class="form-card bg-surface pa-6">
             <div class="form-card-title"><VAvatar color="primary" variant="tonal" rounded size="32"><VIcon icon="ri-book-read-line" size="20" /></VAvatar><h2 class="text-h5">Detail information</h2></div>
-            <div class="d-flex flex-column gap-6"><VSelect v-model="form.type" label="Type" :items="['Discount', 'Free shipping']" /><VSelect v-model="form.recipient" label="Role of promotion recipient" :items="['General customer', 'Member', 'All customers']" /><VRow><VCol cols="12" sm="6"><VTextField v-model="form.start" type="datetime-local" label="Start date" :rules="[required]" /></VCol><VCol cols="12" sm="6"><VTextField v-model="form.end" type="datetime-local" label="End date" :rules="[required, dateOrder]" /></VCol></VRow><VTextField v-model.number="form.quota" type="number" min="1" label="Quota / user" :rules="[positive]" /><VTextField v-model.number="form.globalQuota" type="number" min="1" label="Global quota" :rules="[positive]" /><div class="switch-box"><VSwitch v-model="form.useCode" label="Use voucher code" color="primary" hide-details /></div><VTextField v-if="form.useCode" v-model="form.code" label="Voucher code" :rules="[required]" /></div>
+            <div class="d-flex flex-column gap-6"><VSelect v-model="form.type" label="Type" :items="['Discount', 'Free shipping']" /><VSelect v-model="form.recipient" label="Role of promotion recipient" :items="['General customer', 'Member', 'All customers']" /><VRow><VCol cols="12" sm="6"><AppDateTimePicker v-model="form.start" label="Start date" placeholder="Select start date and time" :config="dateTimeConfig" :rules="[required]" /></VCol><VCol cols="12" sm="6"><AppDateTimePicker v-model="form.end" label="End date" placeholder="Select end date and time" :config="dateTimeConfig" :rules="[required, dateOrder]" /></VCol></VRow><VTextField v-model.number="form.quota" type="number" min="1" label="Quota / user" :rules="[positive]" /><VTextField v-model.number="form.globalQuota" type="number" min="1" label="Global quota" :rules="[positive]" /><div class="switch-box"><VSwitch v-model="form.useCode" label="Use voucher code" color="primary" hide-details /></div><VTextField v-if="form.useCode" v-model="form.code" label="Voucher code" :rules="[required]" /></div>
           </VCard>
           <VCard v-if="form.type === 'Discount'" variant="outlined" class="form-card bg-surface pa-6">
             <div class="form-card-title"><VAvatar color="primary" variant="tonal" rounded size="32"><VIcon icon="ri-ticket-2-line" size="20" /></VAvatar><h2 class="text-h5">Discount setting</h2></div>

@@ -737,13 +737,13 @@ const editingCourtLabel = computed(() => {
         :validate-on="maintenanceSubmitted ? 'input' : 'submit'"
         @submit.prevent="saveMaintenance"
       >
-        <VCard>
+        <VCard class="maintenance-form-card">
           <DialogCloseBtn @click="maintenanceFormDialog = false" />
-          <VCardTitle id="maintenance-form-title">
+          <VCardTitle id="maintenance-form-title" class="px-6 py-5">
             {{ maintenanceFormMode === 'add' ? 'Tambah Maintenance' : 'Ubah Maintenance' }}
           </VCardTitle>
           <VDivider />
-          <VCardText class="py-5">
+          <VCardText class="pa-6">
             <VAlert
               v-if="maintenanceConflictError"
               type="error"
@@ -830,7 +830,7 @@ const editingCourtLabel = computed(() => {
             </div>
           </VCardText>
           <VDivider />
-          <VCardActions class="pa-4 gap-2">
+          <VCardActions class="px-6 py-4 gap-3">
             <VSpacer />
             <VBtn
               variant="outlined"
@@ -1355,20 +1355,10 @@ const editingCourtLabel = computed(() => {
     min-inline-size: 120px;
   }
 
-  .time-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
   @media (max-width: 599.98px) {
     .detail-row {
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
-    }
-
-    .time-grid {
-      grid-template-columns: minmax(0, 1fr);
     }
 
     .arena-filter-select {
@@ -1380,6 +1370,18 @@ const editingCourtLabel = computed(() => {
     .fc .fc-timegrid-event {
       transition: none;
     }
+  }
+}
+
+.maintenance-form-card .time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 599.98px) {
+  .maintenance-form-card .time-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

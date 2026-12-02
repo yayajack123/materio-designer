@@ -112,10 +112,11 @@ const filteredGroups = computed<FilteredDomainGroup[]>(() => {
       class="bg-surface mb-6"
       :elevation="0"
     >
-      <div class="px-4 py-2">
+      <div class="px-4">
         <VTabs
           :model-value="activeDomain"
           show-arrows
+          height="56"
           class="showcase-domain-tabs"
           aria-label="Filter showcase by domain"
           @update:model-value="value => selectDomain(validDomain(value))"
@@ -278,6 +279,10 @@ const filteredGroups = computed<FilteredDomainGroup[]>(() => {
   min-inline-size: 0;
   max-inline-size: 100%;
   border-block-end: 0 !important;
+
+  :deep(.v-tab__slider) {
+    inset-block-end: 0 !important;
+  }
 }
 
 .showcase-card {

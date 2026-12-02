@@ -150,7 +150,30 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     matchPaths: ['/page-template/sports'],
   },
 
+  {
+    id: 'chat-content-decision-maker',
+    title: 'Chat Content Decision Maker',
+    description: 'Manage chatbot topics, opening messages, nested decisions, back actions, and support handoffs.',
+    domain: 'booking',
+    icon: 'ri-node-tree',
+    to: { name: 'page-template-chat-content' },
+    routeLabel: '/page-template/chat-content',
+    tags: ['Chatbot', 'Decision Tree', 'Content'],
+    matchPaths: ['/page-template/chat-content'],
+  },
+
   // Edutech
+  {
+    id: 'academy-login',
+    title: 'Academy login',
+    description: 'Centered staff and teacher login with password visibility, remember me, and account recovery guidance.',
+    domain: 'edutech',
+    icon: 'ri-login-circle-line',
+    to: { name: 'academy-login' },
+    routeLabel: '/academy-login',
+    tags: ['Authentication', 'Staff', 'Teacher'],
+    matchPaths: ['/academy-login'],
+  },
   {
     id: 'dashboard-teacher',
     title: 'Teacher Dashboard',

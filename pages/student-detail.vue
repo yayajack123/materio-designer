@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 import UiTableView from '@/components/ui/UiTableView.vue'
-import { studentRecords } from '@/data/students'
+import { studentRecords, studentProfileFor } from '@/data/students'
 import { booksForStudent, type BookStatus, type StudentBook } from '@/data/studentBooks'
 import { sessionsForStudent, sessionBook, formatSessionDate } from '@/data/studentSessions'
 import { historiesForSession } from '@/data/studentHistory'
@@ -68,19 +68,13 @@ const student = computed(() => ({
   id: selectedStudent.value?.id || '',
   name: selectedStudent.value?.name || 'Student unavailable',
   initials: avatarText(selectedStudent.value?.name || 'Student'),
-  countryFlag: selectedStudent.value?.id === '1' ? '🇮🇩' : '',
-  countryName: selectedStudent.value?.id === '1' ? 'Indonesia' : '',
+  ...studentProfileFor(selectedStudent.value?.id),
   username: selectedStudent.value?.studentId || '-',
-  branch: selectedStudent.value?.id === '1' ? 'Philipine ASIA' : '-',
   fullname: selectedStudent.value?.name || 'Student unavailable',
   nickname: selectedStudent.value?.name.split(' ')[0] || '-',
   birthday: selectedStudent.value?.id === '1' ? 'January 28, 2022' : '-',
   age: selectedStudent.value?.id === '1' ? '11' : '-',
-  gender: selectedStudent.value?.id === '1' ? 'Male' : '-',
-  phoneNumber: selectedStudent.value?.id === '1' ? '08918298392' : '-',
   school: '-',
-  status: selectedStudent.value?.id === '1' ? 'Active' : '-',
-  startDate: selectedStudent.value?.id === '1' ? 'Oct 11, 2023' : '-',
   course: selectedStudent.value?.course || '-',
 }))
 

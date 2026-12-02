@@ -3,6 +3,7 @@ import teacherWelcomeIllustration from '@images/pages/teacher-welcome-illustrati
 import { DotLottieVue } from '@lottiefiles/dotlottie-vue'
 import { avatarText } from '@core/utils/formatters'
 import UiTableView from '@/components/ui/UiTableView.vue'
+import UiStatCard from '@/components/ui/UiStatCard.vue'
 
 definePageMeta({
   sidebarRoute: 'dashboard-teacher',
@@ -522,20 +523,16 @@ const openSelfLearningItem = (item: SelfLearningItem) => {
             <span class="section-meta text-caption">Updated today</span>
           </div>
           <div class="summary-grid">
-            <VCard
+            <UiStatCard
               v-for="item in summaryItems"
               :key="item.label"
-              class="summary-card"
-              :class="`summary-card--${item.tone}`"
-              elevation="0"
-            >
-              <div class="summary-card__top">
-                <VIcon :icon="item.icon" size="19" />
-                <span class="summary-card__period text-caption">{{ item.period }}</span>
-              </div>
-              <span class="summary-card__value text-h3 font-weight-medium">{{ item.value }}</span>
-              <span class="summary-card__label text-body-2 font-weight-medium">{{ item.label }}</span>
-            </VCard>
+              variant="period"
+              :label="item.label"
+              :value="item.value"
+              :period="item.period"
+              :icon="item.icon"
+              :color="item.tone"
+            />
           </div>
         </section>
 
@@ -1388,58 +1385,7 @@ const openSelfLearningItem = (item: SelfLearningItem) => {
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.summary-card {
-  position: relative;
-  min-height: 148px;
-  overflow: hidden;
-  border: 1px solid var(--dashboard-line);
-  border-radius: 6px;
-  padding: 18px;
-  transition: transform 180ms var(--dashboard-ease-out), border-color 180ms ease, background-color 180ms ease;
-}
-
-.summary-card::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 3px;
-  background: rgb(var(--summary-tone));
-  content: '';
-}
-
-.summary-card--primary { --summary-tone: var(--v-theme-primary); }
-.summary-card--info { --summary-tone: var(--v-theme-info); }
-.summary-card--warning { --summary-tone: var(--v-theme-warning); }
-.summary-card--success { --summary-tone: var(--v-theme-success); }
-
-.summary-card__top,
-.summary-card__label,
-.summary-card__period {
-  display: block;
-}
-
-.summary-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: rgb(var(--summary-tone));
-}
-
-.summary-card__period {
-  color: rgb(var(--v-theme-secondary));
-}
-
-.summary-card__value {
-  display: block;
-  color: rgb(var(--v-theme-on-surface));
-  margin-block: 18px 4px;
-}
-
-.summary-card__label {
-  color: rgb(var(--v-theme-on-surface));
+  gap: 24px;
 }
 
 .dashboard-card {
@@ -1988,14 +1934,6 @@ const openSelfLearningItem = (item: SelfLearningItem) => {
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .summary-card:hover {
-    border-color: rgba(var(--v-theme-primary), 0.28);
-    transform: translateY(-2px);
-  }
-
-}
-
 @media (max-width: 1100px) {
   .dashboard-header__intro {
     min-height: 126px;
@@ -2128,7 +2066,6 @@ const openSelfLearningItem = (item: SelfLearningItem) => {
   }
 
   .recognition-progress__item,
-  .summary-card,
   .dashboard-table-view :deep(.dashboard-table tbody tr) {
     transition: none;
   }

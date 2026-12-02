@@ -3,8 +3,7 @@ import { Skins } from '@core/enums'
 import { breakpointsVuetifyV3 } from '@vueuse/core'
 import { VIcon } from 'vuetify/components/VIcon'
 
-// ❗ Logo SVG must be imported with ?raw suffix
-import logo from '@images/materio-logo.svg?raw'
+import AppBrandLogo from '@/components/AppBrandLogo.vue'
 
 import { AppContentLayoutNav, ContentWidth, FooterType, NavbarType } from '@layouts/enums'
 
@@ -12,11 +11,7 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
   app: {
     title: 'admin',
 
-    // ❗ if you have SVG logo and want it to adapt according to theme color, you have to apply color as `color: rgb(var(--v-global-theme-primary))`
-    logo: h('div', { class: 'd-flex align-center gap-3', 'aria-label': 'Materio', style: 'color: rgb(var(--v-global-theme-primary))' }, [
-      h('span', { innerHTML: logo, class: 'd-flex' }),
-      h('span', { class: 'text-h5 font-weight-semibold text-uppercase', style: 'color: rgb(var(--v-theme-on-surface))' }, 'Materio'),
-    ]),
+    logo: () => h(AppBrandLogo),
     contentWidth: ContentWidth.Fluid,
     contentLayoutNav: AppContentLayoutNav.Vertical,
     overlayNavFromBreakpoint: breakpointsVuetifyV3.lg - 1, // 1 for matching with vuetify breakpoint. Docs: https://next.vuetifyjs.com/en/features/display-and-platform/

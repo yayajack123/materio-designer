@@ -32,10 +32,6 @@ const activeNavItems = computed(() => {
         class="d-flex align-start gap-x-4"
       >
         <VNodeRenderer :nodes="themeConfig.app.logo" />
-
-        <h1 class="leading-normal text-xl text-uppercase">
-          {{ themeConfig.app.title }}
-        </h1>
       </NuxtLink>
       <VSpacer />
 

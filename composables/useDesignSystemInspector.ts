@@ -28,6 +28,7 @@ export function useDsInspectorState() {
 
 export function useDesignSystemInspector() {
   const route = useRoute()
+  const { activePresetId } = useDesignSystemTheme()
   const prefersReducedMotion = usePreferredReducedMotion()
   const { isActive, keyboardTriggered } = useDsInspectorState()
 
@@ -266,6 +267,14 @@ export function useDesignSystemInspector() {
         }
       }
     })
+
+    watch(activePresetId, async () => {
+      await nextTick()
+      if (isActive.value || showSummaryPanel.value) {
+        refreshActiveRects()
+        refreshPageScan()
+      }
+    }, { flush: 'post' })
 
     watch(isActive, active => {
       if (active) {

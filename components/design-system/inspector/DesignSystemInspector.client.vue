@@ -609,7 +609,7 @@ function handleSummaryToggle(event: MouseEvent) {
 
 <style scoped>
 .ds-inspector-root {
-  font-family: Poppins, sans-serif;
+  font-family: var(--ds-font, Poppins, sans-serif);
   color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
 }
 

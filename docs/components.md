@@ -1,5 +1,15 @@
 # Katalog komponen Materio Designer
 
+## Chat decision editor
+
+[DecisionBoard](../components/chat-decision/DecisionBoard.vue) accepts `topic: DecisionTopic`, owns only the visible path and emits `rename`, `message(node)`, `add(node)`, `edit(node, button)`, `delete(node, button)`, and `back`. Subtopic/End selection opens the child column; Back navigates up one level or emits `back` at the root. The parent owns all content mutations and confirmation dialogs.
+
+[DecisionFormDialog](../components/chat-decision/DecisionFormDialog.vue) accepts `modelValue`, `kind: topic | message | button`, `editing`, `initial: DecisionDraft` and `serverError`, and emits `update:modelValue` and validated `save(draft)`. It clones drafts when opened and never mutates the source tree. Consumers: Chat Content list/detail routes. [useChatDecisionDemo](../composables/useChatDecisionDemo.ts) shares session-only topic trees. [The plan](../plan/chat-content-decision-maker.md) describes the feature and validation scope.
+
+## UiStatCard
+
+[Source](../components/ui/UiStatCard.vue). Kartu statistik read-only dengan varian `status`, `period`, dan `summary` (default). Props wajib: `label: string`, `value: string | number`. Props opsional: `icon`, `period`, `supportingText`, `color` (default `primary`; menerima `primary`, `secondary`, `success`, `info`, `warning`, `error`). Nilai nol tetap tampil. Tidak ada slot/event publik atau fetching internal. Parent mengatur format nilai, data, serta grid responsif. Konsumen: Digital Product Dashboard, Teacher Dashboard, dan Blocks Stat Card. Token bersama dijelaskan di [design.md](../spec/design.md).
+
 Inventaris source sebelum penyederhanaan menu starter. Bahasa API dipertahankan sesuai implementasi.
 
 ## Cakupan dan cara membaca

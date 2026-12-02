@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { avatarText } from '@core/utils/formatters'
 import UiTableView from '@/components/ui/UiTableView.vue'
-import { studentRecords, type StudentRecord } from '@/data/students'
+import { studentRecords, studentProfileFor, type StudentRecord } from '@/data/students'
 import { sessionsForStudent } from '@/data/studentSessions'
 
 definePageMeta({
@@ -24,15 +24,21 @@ const tabs = [
 
 // Table Headers
 const headers = computed(() => [
-  { title: 'STUDENT NAME', key: 'student', sortable: true },
-  { title: 'COURSE', key: 'course', sortable: true },
-  { title: 'SESSION', key: 'session', sortable: true },
+  { title: 'STUDENT NAME', key: 'name', sortable: true, width: 250, minWidth: 250 },
+  { title: 'COURSE', key: 'course', sortable: true, minWidth: 200 },
+  { title: 'SESSION', key: 'session', sortable: true, minWidth: 180 },
+  { title: 'BRANCH', key: 'branch', sortable: true, minWidth: 180 },
+  { title: 'COUNTRY', key: 'countryName', sortable: true, minWidth: 150 },
+  { title: 'GENDER', key: 'gender', sortable: true, minWidth: 120 },
+  { title: 'PHONE NUMBER', key: 'phoneNumber', sortable: false, minWidth: 180 },
+  { title: 'STATUS', key: 'status', sortable: true, minWidth: 120 },
+  { title: 'START DATE', key: 'startDate', sortable: true, minWidth: 170 },
   { title: 'ACTION', key: 'action', sortable: false, align: 'center', width: 220 },
 ])
 
-const students = computed<StudentRecord[]>(() => studentRecords.map(student => {
+const students = computed(() => studentRecords.map(student => {
   const activeCount = sessionsForStudent(student.id).filter(session => session.status === 'Active').length
-  return { ...student, session: activeCount ? `${activeCount} Active` : 'No active session' }
+  return { ...student, ...studentProfileFor(student.id), session: activeCount ? `${activeCount} Active` : 'No active session' }
 }))
 const showDetailDialog = ref(false)
 const selectedStudent = ref<StudentRecord | null>(null)
@@ -99,6 +105,7 @@ const getAvatarText = (name: string) => {
       :tabs="tabs"
       :headers="headers"
       :items="filteredItems"
+      freeze-column="both"
       @reset-filters="resetFilters"
     >
       <!-- Filters slot -->
@@ -117,8 +124,8 @@ const getAvatarText = (name: string) => {
       </template>
 
       <!-- Custom column: Student Name -->
-      <template #item.student="{ item }">
-        <div class="d-flex align-center gap-3 py-2">
+      <template #item.name="{ item }">
+        <div class="d-flex align-center gap-3">
           <VAvatar
             size="34"
             color="grey-100"
@@ -133,6 +140,10 @@ const getAvatarText = (name: string) => {
             <span class="text-body-2 text-medium-emphasis">{{ item.studentId }}</span>
           </div>
         </div>
+      </template>
+
+      <template v-for="key in ['branch', 'countryName', 'gender', 'phoneNumber', 'status', 'startDate']" :key="key" #[`item.${key}`]="{ item }">
+        <span class="text-body-1" :class="!item[key] || item[key] === '-' ? 'text-medium-emphasis' : 'text-high-emphasis'">{{ item[key] && item[key] !== '-' ? item[key] : '—' }}</span>
       </template>
 
       <!-- Custom column: Course -->

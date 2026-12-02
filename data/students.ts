@@ -29,3 +29,13 @@ export const studentRecords: StudentRecord[] = [
 ]
 
 export const findStudentByName = (name: string) => studentRecords.find(student => student.name === name)
+
+export const studentProfileFor = (id?: string) => ({
+  countryFlag: id === '1' ? '🇮🇩' : '',
+  countryName: id === '1' ? 'Indonesia' : '',
+  branch: id === '1' ? 'Philipine ASIA' : '-',
+  gender: id === '1' ? 'Male' : '-',
+  phoneNumber: id === '1' ? '08918298392' : '-',
+  status: id === '1' ? 'Active' : '-',
+  startDate: id === '1' ? 'Oct 11, 2023' : '-',
+})

@@ -4,12 +4,17 @@ export const VNodeRenderer = defineComponent({
   name: 'VNodeRenderer',
   props: {
     nodes: {
-      type: [Array, Object] as PropType<VNode | VNode[]>,
+      type: [Array, Object, Function] as PropType<VNode | VNode[] | (() => VNode)>,
       required: true,
     },
   },
   setup(props) {
-    return () => props.nodes
+    return () => {
+      if (typeof props.nodes === 'function')
+        return props.nodes()
+
+      return props.nodes
+    }
   },
 })
 

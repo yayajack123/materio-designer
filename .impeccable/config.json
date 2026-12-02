@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-12-01T01:54:52.102Z",
         "reason": "Agent review: the only side-tab finding targets .tiptap blockquote; its inline border identifies quoted article content rather than a decorative card accent."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "components/design-system/inspector/DesignSystemInspector.client.vue"
+        ],
+        "createdAt": "2026-12-02T06:58:45.561Z",
+        "reason": "Agent review: existing HEAD styles encode error, warning, and info severity on DS audit findings using semantic theme tokens; status accents are functional, not decorative, and unchanged by the font fix."
       }
     ]
   }
