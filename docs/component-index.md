@@ -11,6 +11,8 @@ Indeks 1 baris per komponen untuk AI dan developer. Kontrak lengkap (*Intent, An
 | `UiSectionHeader` | [UiSectionHeader.vue](../components/ui/UiSectionHeader.vue) | Header halaman listing/form/detail dengan back button konsisten (`IconBtn` flat `secondary`), `#prepend`/`#default`, dan `#actions` horizontal (maks. 1 primary CTA, sisanya `outlined`/`text`). Docs: `/components/section-header` | Jangan bikin `<header>` flex manual, back button `outlined`, atau 2 primary CTA |
 | `UiAutoComplete` | [UiAutoComplete.vue](../components/ui/UiAutoComplete.vue) | Autocomplete async/paginated dari API (`callback`) | Jangan pakai untuk list statis 3-5 item |
 | `UiAttachment` | [UiAttachment.vue](../components/ui/UiAttachment.vue) | Pilih image/document, preview, validasi dan hapus; single/multiple | Pemilihan lokal bukan upload server; parent memiliki persistensi |
+| `UiAvatarGroup` | [UiAvatarGroup.vue](../components/ui/UiAvatarGroup.vue) | Tumpukan avatar dengan batas `max` dan indikator `+N`. Docs: `/components/avatar` | Tampilkan daftar lengkap jika setiap nama perlu terlihat |
+| `UiBubble` | [UiBubble.vue](../components/ui/UiBubble.vue) | Pesan percakapan, kutipan, dan reaksi. Docs: `/components/bubble` | Pengirim, waktu, dan aksi pesan dikelola oleh percakapan |
 | `CodeHighlight` | [CodeHighlight.vue](../components/ui/CodeHighlight.vue) | Menampilkan snippet kode read-only dengan tombol copy | Jangan pakai untuk input kode editable |
 | `TemplatePrompt` | [TemplatePrompt.vue](../components/ui/TemplatePrompt.vue) | Menampilkan prompt siap pakai pada halaman template demo | Hanya untuk halaman template/showcase |
 
@@ -23,6 +25,8 @@ Chat decision editor: [DecisionBoard](../components/chat-decision/DecisionBoard.
 | Komponen | Docs Route | Kapan Dipakai | Anti-Pattern Utama |
 | --- | --- | --- | --- |
 | `VBtn` / `IconBtn` | `/components/buttons` | Aksi utama (`primary`), sekunder (`outlined`), icon action (`IconBtn`) | Jangan pakai raw `<button>` atau 2 primary CTA sejajar |
+| `VBtnGroup` | `/components/button-group` | Kelompok aksi independen seperti Undo dan Redo | Gunakan `VBtnToggle` bila ada pilihan aktif |
+| `VBtnToggle` | `/components/button-toggle` | Pilihan tunggal atau jamak dengan `v-model` | Hubungkan `aria-pressed` ke pilihan aktif |
 | `VCard` | `/components/card` | Kontainer form, KPI, detail panel | Jangan nest elevated `VCard` di dalam elevated `VCard` |
 | `VDialog` | `/components/dialog` | Konfirmasi hapus/discard & form ringkas (1–5 field) | Jangan pakai `window.confirm()` atau form > 5 field |
 | `VNavigationDrawer` / `AppDrawerHeaderSection` | `/components/drawer` | Form Drawer pengganti modal (6–15 field / 2–3 section) tanpa pindah halaman | Jangan biarkan header/footer ikut scroll; wajib `temporary location="right"` & `max-inline-size: 100vw` |

@@ -17,9 +17,11 @@ const snippets: Record<CodeLanguage, string> = {
 }
 
 const previewLanguage = ref<CodeLanguage>('vue')
-const previewDirty = computed(() => previewLanguage.value !== 'vue')
+const previewLineNumbers = ref(true)
+const previewDirty = computed(() => previewLanguage.value !== 'vue' || !previewLineNumbers.value)
 const resetPreview = () => {
   previewLanguage.value = 'vue'
+  previewLineNumbers.value = true
 }
 
 const previewCode = computed(() => `<script setup lang="ts">
@@ -29,12 +31,13 @@ const example = ${JSON.stringify(snippets[previewLanguage.value])}
 <\/script>
 
 <template>
-  <CodeHighlight :code="example" language="${previewLanguage.value}" />
+  <CodeHighlight :code="example" language="${previewLanguage.value}"${previewLineNumbers.value ? '' : ' :line-numbers="false"'} />
 </template>`)
 
 const api = [
   { name: 'code', type: 'string', description: 'Required source text to display and copy.' },
   { name: 'language', type: "'vue' | 'ts' | 'js' | 'html' | 'css' | 'json' | 'bash'", description: 'Syntax language; defaults to vue.' },
+  { name: 'lineNumbers', type: 'boolean', description: 'Show line numbers. Defaults to true. Copied code contains only the original source.' },
   { name: 'Theme', type: 'automatic', description: 'Follows the active light or dark theme.' },
   { name: 'Copy feedback', type: 'built-in', description: 'Shows success or manual-copy guidance when clipboard access fails.' },
 ]
@@ -60,10 +63,11 @@ const accessibility = [
     @reset-preview="resetPreview"
   >
     <template #preview>
-      <CodeHighlight :code="snippets[previewLanguage]" :language="previewLanguage" />
+      <CodeHighlight :code="snippets[previewLanguage]" :language="previewLanguage" :line-numbers="previewLineNumbers" />
     </template>
     <template #preview-controls>
       <VSelect v-model="previewLanguage" label="Language" :items="languages" hide-details />
+      <VSwitch v-model="previewLineNumbers" label="Show line numbers" hide-details />
     </template>
     <template #variants>
       <div class="d-flex flex-column gap-6">

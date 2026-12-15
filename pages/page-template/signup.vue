@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue'
 import TemplatePrompt from '@/components/ui/TemplatePrompt.vue'
 import UiSectionHeader from '@/components/ui/UiSectionHeader.vue'
 
@@ -7,51 +8,53 @@ useHead({ title: 'Signup template' })
 
 type SignupVariant = 'signup-01' | 'signup-02' | 'signup-03' | 'signup-04' | 'signup-05'
 
-const route = useRoute()
-const router = useRouter()
+interface FormHandle {
+  validate: () => Promise<{ valid: boolean }>
+}
 
-const variants: { value: SignupVariant; label: string }[] = [
-  { value: 'signup-01', label: 'Simple card' },
-  { value: 'signup-02', label: 'Two-column split' },
-  { value: 'signup-03', label: 'Muted card' },
-  { value: 'signup-04', label: 'Split card with image' },
-  { value: 'signup-05', label: 'Minimal email-only' },
-]
+interface SignupVariantState {
+  fullName: string
+  email: string
+  password: string
+  confirmPassword: string
+  showPassword: boolean
+  showConfirmPassword: boolean
+  submitted: boolean
+  isSubmitting: boolean
+  authError: string
+  createdAccount: { name: string; email: string } | null
+}
 
-const validVariants = new Set<string>(variants.map(item => item.value))
-
-const activeVariant = computed<SignupVariant>({
-  get: () => {
-    const raw = String(route.query.variant || '')
-
-    return validVariants.has(raw) ? (raw as SignupVariant) : 'signup-04'
-  },
-  set: value => {
-    void router.replace({ query: { ...route.query, variant: value } })
-  },
+const createVariantState = (): SignupVariantState => ({
+  fullName: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+  showPassword: false,
+  showConfirmPassword: false,
+  submitted: false,
+  isSubmitting: false,
+  authError: '',
+  createdAccount: null,
 })
 
-const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null)
+const variantStates = reactive<Record<SignupVariant, SignupVariantState>>({
+  'signup-01': createVariantState(),
+  'signup-02': createVariantState(),
+  'signup-03': createVariantState(),
+  'signup-04': createVariantState(),
+  'signup-05': createVariantState(),
+})
 
-const fullName = ref('')
-const email = ref('')
-const password = ref('')
-const confirmPassword = ref('')
-const showPassword = ref(false)
-const showConfirmPassword = ref(false)
-const submitted = ref(false)
-const isSubmitting = ref(false)
-const authError = ref('')
-const createdAccount = ref<{ name: string; email: string } | null>(null)
+const formRefs: Partial<Record<SignupVariant, FormHandle | null>> = {}
+
+const setFormRef = (variant: SignupVariant, el: Element | ComponentPublicInstance | null) => {
+  formRefs[variant] = el as unknown as FormHandle | null
+}
 
 const snackbar = ref(false)
 const snackbarMessage = ref('')
 const snackbarColor = ref<'success' | 'info' | 'error'>('success')
-
-watch(activeVariant, () => {
-  authError.value = ''
-  submitted.value = false
-})
 
 const showFeedback = (message: string, color: 'success' | 'info' | 'error' = 'success') => {
   snackbarMessage.value = message
@@ -63,43 +66,49 @@ const requiredRule = (value: unknown) => Boolean(String(value ?? '').trim()) || 
 const nameRule = (value: unknown) => String(value ?? '').trim().length >= 2 || 'Enter at least 2 characters.'
 const emailRule = (value: unknown) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? '').trim()) || 'Enter a valid email address.'
 const passwordRule = (value: unknown) => String(value ?? '').length >= 8 || 'Password must be at least 8 characters.'
-const confirmPasswordRule = (value: unknown) => String(value ?? '') === password.value || 'Passwords do not match.'
 
-const submitSignup = async () => {
-  submitted.value = true
-  authError.value = ''
+const confirmPasswordRule = (variant: SignupVariant) => (value: unknown) =>
+  String(value ?? '') === variantStates[variant].password || 'Passwords do not match.'
 
-  const result = await formRef.value?.validate()
+const submitSignup = async (variant: SignupVariant) => {
+  const state = variantStates[variant]
+
+  state.submitted = true
+  state.authError = ''
+
+  const result = await formRefs[variant]?.validate()
   if (!result?.valid)
     return
 
-  isSubmitting.value = true
+  state.isSubmitting = true
   window.setTimeout(() => {
-    isSubmitting.value = false
-    const normalizedEmail = email.value.trim().toLowerCase()
+    state.isSubmitting = false
+    const normalizedEmail = state.email.trim().toLowerCase()
     if (normalizedEmail === 'taken@example.com' || normalizedEmail === 'error@example.com') {
-      authError.value = 'An account with this email already exists. Try another valid email to preview the created state.'
+      state.authError = 'An account with this email already exists. Try another valid email to preview the created state.'
 
       return
     }
-    createdAccount.value = {
-      name: fullName.value.trim(),
-      email: email.value.trim(),
+    state.createdAccount = {
+      name: state.fullName.trim(),
+      email: state.email.trim(),
     }
     showFeedback(
-      activeVariant.value === 'signup-05'
-        ? `Demo verification link sent to ${createdAccount.value.email}.`
-        : `Account created for ${createdAccount.value.email} in this local demo.`,
+      variant === 'signup-05'
+        ? `Demo verification link sent to ${state.createdAccount.email}.`
+        : `Account created for ${state.createdAccount.email} in this local demo.`,
     )
   }, 300)
 }
 
-const resetDemo = () => {
-  createdAccount.value = null
-  password.value = ''
-  confirmPassword.value = ''
-  submitted.value = false
-  authError.value = ''
+const resetDemo = (variant: SignupVariant) => {
+  const state = variantStates[variant]
+
+  state.createdAccount = null
+  state.password = ''
+  state.confirmPassword = ''
+  state.submitted = false
+  state.authError = ''
   showFeedback('Demo registration reset.', 'info')
 }
 
@@ -126,616 +135,82 @@ const socialProviders = [
       </template>
     </UiSectionHeader>
 
-    <VTabs
-      v-model="activeVariant"
-      class="v-tabs-bordered mb-6"
-      aria-label="Signup layout variants"
-    >
-      <VTab
-        v-for="item in variants"
-        :key="item.value"
-        :value="item.value"
+    <div class="d-flex flex-column gap-10">
+      <!-- Signup 01: Simple Centered Card -->
+      <section
+        id="signup-01"
+        class="signup-variant-section"
+        aria-labelledby="signup-01-title"
       >
-        {{ item.label }}
-      </VTab>
-    </VTabs>
-
-    <!-- Signup 01: Simple Centered Card -->
-    <div
-      v-if="activeVariant === 'signup-01'"
-      class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12"
-    >
-      <div class="signup-shell-sm mx-auto">
-        <VCard
-          variant="outlined"
-          :elevation="0"
-          class="signup-card bg-surface pa-6 pa-sm-8"
-        >
-          <div class="mb-6">
-            <h2 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
-              Create an account
-            </h2>
-            <p class="text-body-2 text-medium-emphasis mb-0">
-              Enter your information below to create your account
-            </p>
-          </div>
-
-          <VAlert
-            v-if="authError"
-            type="error"
-            variant="tonal"
-            density="comfortable"
-            class="mb-5"
+        <div class="mb-4">
+          <h2
+            id="signup-01-title"
+            class="text-h5 font-weight-semibold text-high-emphasis mb-1"
           >
-            {{ authError }}
-          </VAlert>
-
-          <div
-            v-if="createdAccount"
-            class="border rounded-lg pa-6 text-center"
-          >
-            <VAvatar
-              color="success"
-              variant="tonal"
-              size="44"
-              class="mb-3"
-              aria-hidden="true"
-            >
-              <VIcon
-                icon="ri-checkbox-circle-line"
-                size="24"
-              />
-            </VAvatar>
-            <h3 class="text-h6 font-weight-medium text-high-emphasis mb-1">
-              Account created (Demo)
-            </h3>
-            <p class="text-body-2 text-medium-emphasis mb-5">
-              Registered
-              <strong
-                v-if="createdAccount.name"
-                class="text-high-emphasis"
-              >{{ createdAccount.name }}</strong>
-              <span v-if="createdAccount.name"> (</span><strong class="text-high-emphasis">{{ createdAccount.email }}</strong><span v-if="createdAccount.name">)</span>.
-            </p>
-            <VBtn
-              variant="outlined"
-              block
-              @click="resetDemo"
-            >
-              Create another account
-            </VBtn>
-          </div>
-
-          <VForm
-            v-else
-            ref="formRef"
-            :validate-on="submitted ? 'input' : 'submit'"
-            @submit.prevent="submitSignup"
-          >
-            <div class="d-flex flex-column gap-4">
-              <VTextField
-                v-model="fullName"
-                label="Full name"
-                type="text"
-                placeholder="John Doe"
-                autocomplete="name"
-                :rules="[requiredRule, nameRule]"
-              />
-
-              <VTextField
-                v-model="email"
-                label="Email"
-                type="email"
-                placeholder="m@example.com"
-                autocomplete="email"
-                hint="We'll use this to contact you. We will not share your email."
-                persistent-hint
-                :rules="[requiredRule, emailRule]"
-              />
-
-              <VTextField
-                v-model="password"
-                label="Password"
-                placeholder="Create a password"
-                autocomplete="new-password"
-                hint="Must be at least 8 characters long."
-                persistent-hint
-                :type="showPassword ? 'text' : 'password'"
-                :append-inner-icon="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                :rules="[requiredRule, passwordRule]"
-                @click:append-inner="showPassword = !showPassword"
-              />
-
-              <VTextField
-                v-model="confirmPassword"
-                label="Confirm password"
-                placeholder="Confirm your password"
-                autocomplete="new-password"
-                hint="Please confirm your password."
-                persistent-hint
-                :type="showConfirmPassword ? 'text' : 'password'"
-                :append-inner-icon="showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                :rules="[requiredRule, confirmPasswordRule]"
-                @click:append-inner="showConfirmPassword = !showConfirmPassword"
-              />
-
-              <div class="d-flex flex-column gap-3 mt-1">
-                <VBtn
-                  color="primary"
-                  type="submit"
-                  block
-                  :loading="isSubmitting"
-                >
-                  Create account
-                </VBtn>
-                <VBtn
-                  variant="outlined"
-                  color="secondary"
-                  block
-                  prepend-icon="ri-google-fill"
-                  @click="handleSocialSignup('Google')"
-                >
-                  Sign up with Google
-                </VBtn>
-              </div>
-            </div>
-
-            <p class="text-body-2 text-medium-emphasis text-center mt-5 mb-0">
-              Already have an account?
-              <VBtn
-                :to="{ name: 'page-template-login' }"
-                variant="text"
-                size="small"
-                color="primary"
-                class="px-1 signin-btn"
-              >
-                Sign in
-              </VBtn>
-            </p>
-          </VForm>
-        </VCard>
-      </div>
-    </div>
-
-    <!-- Signup 02: Full-Height Two-Column Split with Cover Image -->
-    <div
-      v-else-if="activeVariant === 'signup-02'"
-      class="signup-stage signup-stage--flush bg-surface border overflow-hidden"
-    >
-      <VRow
-        no-gutters
-        class="w-100 h-100"
-      >
-        <VCol
-          cols="12"
-          md="6"
-          class="pa-6 pa-sm-8 pa-md-10 d-flex flex-column"
-        >
-          <div class="d-flex align-center gap-2 mb-8">
-            <VAvatar
-              color="primary"
-              rounded="lg"
-              size="28"
-              aria-hidden="true"
-            >
-              <VIcon
-                icon="ri-layout-4-line"
-                size="16"
-              />
-            </VAvatar>
-            <span class="text-body-1 font-weight-semibold text-high-emphasis">Materio Inc.</span>
-          </div>
-
-          <div class="signup-shell-xs mx-auto my-auto w-100">
-            <div class="text-center mb-6">
-              <h2 class="text-h4 font-weight-semibold text-high-emphasis mb-1">
-                Create your account
-              </h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">
-                Fill in the form below to create your account
-              </p>
-            </div>
-
-            <VAlert
-              v-if="authError"
-              type="error"
-              variant="tonal"
-              density="comfortable"
-              class="mb-5"
-            >
-              {{ authError }}
-            </VAlert>
-
-            <div
-              v-if="createdAccount"
-              class="border rounded-lg pa-6 text-center"
-            >
-              <VAvatar
-                color="success"
-                variant="tonal"
-                size="44"
-                class="mb-3"
-                aria-hidden="true"
-              >
-                <VIcon
-                  icon="ri-checkbox-circle-line"
-                  size="24"
-                />
-              </VAvatar>
-              <h3 class="text-h6 font-weight-medium text-high-emphasis mb-1">
-                Account created (Demo)
-              </h3>
-              <p class="text-body-2 text-medium-emphasis mb-5">
-                Registered
-                <strong
-                  v-if="createdAccount.name"
-                  class="text-high-emphasis"
-                >{{ createdAccount.name }}</strong>
-                <span v-if="createdAccount.name"> (</span><strong class="text-high-emphasis">{{ createdAccount.email }}</strong><span v-if="createdAccount.name">)</span>.
-              </p>
-              <VBtn
-                variant="outlined"
-                block
-                @click="resetDemo"
-              >
-                Create another account
-              </VBtn>
-            </div>
-
-            <VForm
-              v-else
-              ref="formRef"
-              :validate-on="submitted ? 'input' : 'submit'"
-              @submit.prevent="submitSignup"
-            >
-              <div class="d-flex flex-column gap-4">
-                <VTextField
-                  v-model="fullName"
-                  label="Full name"
-                  type="text"
-                  placeholder="John Doe"
-                  autocomplete="name"
-                  :rules="[requiredRule, nameRule]"
-                />
-
-                <VTextField
-                  v-model="email"
-                  label="Email"
-                  type="email"
-                  placeholder="m@example.com"
-                  autocomplete="email"
-                  hint="We'll use this to contact you. We will not share your email."
-                  persistent-hint
-                  :rules="[requiredRule, emailRule]"
-                />
-
-                <VTextField
-                  v-model="password"
-                  label="Password"
-                  placeholder="Create a password"
-                  autocomplete="new-password"
-                  hint="Must be at least 8 characters long."
-                  persistent-hint
-                  :type="showPassword ? 'text' : 'password'"
-                  :append-inner-icon="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                  :rules="[requiredRule, passwordRule]"
-                  @click:append-inner="showPassword = !showPassword"
-                />
-
-                <VTextField
-                  v-model="confirmPassword"
-                  label="Confirm password"
-                  placeholder="Confirm your password"
-                  autocomplete="new-password"
-                  hint="Please confirm your password."
-                  persistent-hint
-                  :type="showConfirmPassword ? 'text' : 'password'"
-                  :append-inner-icon="showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                  :rules="[requiredRule, confirmPasswordRule]"
-                  @click:append-inner="showConfirmPassword = !showConfirmPassword"
-                />
-
-                <VBtn
-                  color="primary"
-                  type="submit"
-                  block
-                  class="mt-1"
-                  :loading="isSubmitting"
-                >
-                  Create account
-                </VBtn>
-              </div>
-
-              <div class="divider-label my-6">
-                <VDivider />
-                <span class="text-caption text-medium-emphasis text-no-wrap px-3">
-                  Or continue with
-                </span>
-                <VDivider />
-              </div>
-
-              <VBtn
-                variant="outlined"
-                color="secondary"
-                block
-                prepend-icon="ri-github-fill"
-                class="mb-5"
-                @click="handleSocialSignup('GitHub')"
-              >
-                Sign up with GitHub
-              </VBtn>
-
-              <p class="text-body-2 text-medium-emphasis text-center mb-0">
-                Already have an account?
-                <VBtn
-                  :to="{ name: 'page-template-login' }"
-                  variant="text"
-                  size="small"
-                  color="primary"
-                  class="px-1 signin-btn"
-                >
-                  Sign in
-                </VBtn>
-              </p>
-            </VForm>
-          </div>
-        </VCol>
-
-        <VCol
-          cols="12"
-          md="6"
-          class="d-none d-md-flex signup-media-col position-relative"
-        >
-          <VImg
-            src="/images/news/editorial.png"
-            alt="Team collaborating around a planning board in a bright workspace"
-            cover
-            class="signup-cover-img h-100 w-100"
-          />
-        </VCol>
-      </VRow>
-    </div>
-
-    <!-- Signup 03: Muted Background + Brand + Centered Card -->
-    <div
-      v-else-if="activeVariant === 'signup-03'"
-      class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12"
-    >
-      <div class="signup-shell-sm mx-auto">
-        <div class="d-flex align-center justify-center gap-2 mb-6">
-          <VAvatar
-            color="primary"
-            rounded="lg"
-            size="28"
-            aria-hidden="true"
-          >
-            <VIcon
-              icon="ri-layout-4-line"
-              size="16"
-            />
-          </VAvatar>
-          <span class="text-body-1 font-weight-semibold text-high-emphasis">Materio Inc.</span>
+            Simple card
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            Centered bordered card with full name, email, password confirmation, and Google sign-up.
+          </p>
         </div>
 
-        <VCard
-          variant="outlined"
-          :elevation="0"
-          class="signup-card bg-surface pa-6 pa-sm-8"
-        >
-          <div class="text-center mb-6">
-            <h2 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
-              Create your account
-            </h2>
-            <p class="text-body-2 text-medium-emphasis mb-0">
-              Enter your email below to create your account
-            </p>
-          </div>
-
-          <VAlert
-            v-if="authError"
-            type="error"
-            variant="tonal"
-            density="comfortable"
-            class="mb-5"
-          >
-            {{ authError }}
-          </VAlert>
-
-          <div
-            v-if="createdAccount"
-            class="border rounded-lg pa-6 text-center"
-          >
-            <VAvatar
-              color="success"
-              variant="tonal"
-              size="44"
-              class="mb-3"
-              aria-hidden="true"
-            >
-              <VIcon
-                icon="ri-checkbox-circle-line"
-                size="24"
-              />
-            </VAvatar>
-            <h3 class="text-h6 font-weight-medium text-high-emphasis mb-1">
-              Account created (Demo)
-            </h3>
-            <p class="text-body-2 text-medium-emphasis mb-5">
-              Registered
-              <strong
-                v-if="createdAccount.name"
-                class="text-high-emphasis"
-              >{{ createdAccount.name }}</strong>
-              <span v-if="createdAccount.name"> (</span><strong class="text-high-emphasis">{{ createdAccount.email }}</strong><span v-if="createdAccount.name">)</span>.
-            </p>
-            <VBtn
+        <div class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12">
+          <div class="signup-shell-sm mx-auto">
+            <VCard
               variant="outlined"
-              block
-              @click="resetDemo"
+              :elevation="0"
+              class="signup-card bg-surface pa-6 pa-sm-8"
             >
-              Create another account
-            </VBtn>
-          </div>
-
-          <VForm
-            v-else
-            ref="formRef"
-            :validate-on="submitted ? 'input' : 'submit'"
-            @submit.prevent="submitSignup"
-          >
-            <div class="d-flex flex-column gap-4">
-              <VTextField
-                v-model="fullName"
-                label="Full name"
-                type="text"
-                placeholder="John Doe"
-                autocomplete="name"
-                :rules="[requiredRule, nameRule]"
-              />
-
-              <VTextField
-                v-model="email"
-                label="Email"
-                type="email"
-                placeholder="m@example.com"
-                autocomplete="email"
-                :rules="[requiredRule, emailRule]"
-              />
-
-              <div>
-                <div class="password-grid">
-                  <VTextField
-                    v-model="password"
-                    label="Password"
-                    placeholder="Password"
-                    autocomplete="new-password"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                    :rules="[requiredRule, passwordRule]"
-                    @click:append-inner="showPassword = !showPassword"
-                  />
-
-                  <VTextField
-                    v-model="confirmPassword"
-                    label="Confirm password"
-                    placeholder="Confirm"
-                    autocomplete="new-password"
-                    :type="showConfirmPassword ? 'text' : 'password'"
-                    :append-inner-icon="showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                    :rules="[requiredRule, confirmPasswordRule]"
-                    @click:append-inner="showConfirmPassword = !showConfirmPassword"
-                  />
-                </div>
-                <p class="text-caption text-medium-emphasis mt-1 mb-0">
-                  Must be at least 8 characters long.
-                </p>
-              </div>
-
-              <VBtn
-                color="primary"
-                type="submit"
-                block
-                class="mt-1"
-                :loading="isSubmitting"
-              >
-                Create account
-              </VBtn>
-            </div>
-
-            <p class="text-body-2 text-medium-emphasis text-center mt-5 mb-0">
-              Already have an account?
-              <VBtn
-                :to="{ name: 'page-template-login' }"
-                variant="text"
-                size="small"
-                color="primary"
-                class="px-1 signin-btn"
-              >
-                Sign in
-              </VBtn>
-            </p>
-          </VForm>
-        </VCard>
-
-        <p class="text-caption text-medium-emphasis text-center mt-5 mb-0">
-          By clicking continue, you agree to our
-          <a
-            href="#terms"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
-          >Terms of Service</a>
-          and
-          <a
-            href="#privacy"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
-          >Privacy Policy</a>.
-        </p>
-      </div>
-    </div>
-
-    <!-- Signup 04: Centered Split Card with Form & Cover Image -->
-    <div
-      v-else-if="activeVariant === 'signup-04'"
-      class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12"
-    >
-      <div class="signup-shell mx-auto">
-        <VCard
-          variant="outlined"
-          :elevation="0"
-          class="signup-card bg-surface overflow-hidden"
-        >
-          <VRow no-gutters>
-            <VCol
-              cols="12"
-              md="6"
-              class="pa-6 pa-sm-8 pa-md-10 d-flex flex-column justify-center"
-            >
-              <div class="text-center mb-6">
-                <h2 class="text-h4 font-weight-semibold text-high-emphasis mb-1">
-                  Create your account
-                </h2>
+              <div class="mb-6">
+                <h3 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
+                  Create an account
+                </h3>
                 <p class="text-body-2 text-medium-emphasis mb-0">
-                  Enter your email below to create your account
+                  Enter your information below to create your account
                 </p>
               </div>
 
               <VAlert
-                v-if="authError"
+                v-if="variantStates['signup-01'].authError"
                 type="error"
                 variant="tonal"
                 density="comfortable"
                 class="mb-5"
               >
-                {{ authError }}
+                {{ variantStates['signup-01'].authError }}
               </VAlert>
 
               <div
-                v-if="createdAccount"
+                v-if="variantStates['signup-01'].createdAccount"
                 class="border rounded-lg pa-6 text-center"
               >
                 <VAvatar
                   color="success"
                   variant="tonal"
-                  size="48"
+                  size="44"
                   class="mb-3"
                   aria-hidden="true"
                 >
                   <VIcon
                     icon="ri-checkbox-circle-line"
-                    size="26"
+                    size="24"
                   />
                 </VAvatar>
-                <h3 class="text-h5 font-weight-medium text-high-emphasis mb-1">
+                <h4 class="text-h6 font-weight-medium text-high-emphasis mb-1">
                   Account created (Demo)
-                </h3>
+                </h4>
                 <p class="text-body-2 text-medium-emphasis mb-5">
-                  Registered locally as <strong class="text-high-emphasis">{{ createdAccount.email }}</strong>.
+                  Registered
+                  <strong
+                    v-if="variantStates['signup-01'].createdAccount.name"
+                    class="text-high-emphasis"
+                  >{{ variantStates['signup-01'].createdAccount.name }}</strong>
+                  <span v-if="variantStates['signup-01'].createdAccount.name"> (</span><strong class="text-high-emphasis">{{ variantStates['signup-01'].createdAccount.email }}</strong><span v-if="variantStates['signup-01'].createdAccount.name">)</span>.
                 </p>
                 <VBtn
                   variant="outlined"
                   block
-                  @click="resetDemo"
+                  @click="resetDemo('signup-01')"
                 >
                   Create another account
                 </VBtn>
@@ -743,13 +218,22 @@ const socialProviders = [
 
               <VForm
                 v-else
-                ref="formRef"
-                :validate-on="submitted ? 'input' : 'submit'"
-                @submit.prevent="submitSignup"
+                :ref="el => setFormRef('signup-01', el)"
+                :validate-on="variantStates['signup-01'].submitted ? 'input' : 'submit'"
+                @submit.prevent="submitSignup('signup-01')"
               >
                 <div class="d-flex flex-column gap-4">
                   <VTextField
-                    v-model="email"
+                    v-model="variantStates['signup-01'].fullName"
+                    label="Full name"
+                    type="text"
+                    placeholder="John Doe"
+                    autocomplete="name"
+                    :rules="[requiredRule, nameRule]"
+                  />
+
+                  <VTextField
+                    v-model="variantStates['signup-01'].email"
                     label="Email"
                     type="email"
                     placeholder="m@example.com"
@@ -759,79 +243,54 @@ const socialProviders = [
                     :rules="[requiredRule, emailRule]"
                   />
 
-                  <div>
-                    <div class="password-grid">
-                      <VTextField
-                        v-model="password"
-                        label="Password"
-                        placeholder="Password"
-                        autocomplete="new-password"
-                        :type="showPassword ? 'text' : 'password'"
-                        :append-inner-icon="showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                        :rules="[requiredRule, passwordRule]"
-                        @click:append-inner="showPassword = !showPassword"
-                      />
+                  <VTextField
+                    v-model="variantStates['signup-01'].password"
+                    label="Password"
+                    placeholder="Create a password"
+                    autocomplete="new-password"
+                    hint="Must be at least 8 characters long."
+                    persistent-hint
+                    :type="variantStates['signup-01'].showPassword ? 'text' : 'password'"
+                    :append-inner-icon="variantStates['signup-01'].showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                    :rules="[requiredRule, passwordRule]"
+                    @click:append-inner="variantStates['signup-01'].showPassword = !variantStates['signup-01'].showPassword"
+                  />
 
-                      <VTextField
-                        v-model="confirmPassword"
-                        label="Confirm password"
-                        placeholder="Confirm"
-                        autocomplete="new-password"
-                        :type="showConfirmPassword ? 'text' : 'password'"
-                        :append-inner-icon="showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
-                        :rules="[requiredRule, confirmPasswordRule]"
-                        @click:append-inner="showConfirmPassword = !showConfirmPassword"
-                      />
-                    </div>
-                    <p class="text-caption text-medium-emphasis mt-1 mb-0">
-                      Must be at least 8 characters long.
-                    </p>
-                  </div>
+                  <VTextField
+                    v-model="variantStates['signup-01'].confirmPassword"
+                    label="Confirm password"
+                    placeholder="Confirm your password"
+                    autocomplete="new-password"
+                    hint="Please confirm your password."
+                    persistent-hint
+                    :type="variantStates['signup-01'].showConfirmPassword ? 'text' : 'password'"
+                    :append-inner-icon="variantStates['signup-01'].showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                    :rules="[requiredRule, confirmPasswordRule('signup-01')]"
+                    @click:append-inner="variantStates['signup-01'].showConfirmPassword = !variantStates['signup-01'].showConfirmPassword"
+                  />
 
-                  <VBtn
-                    color="primary"
-                    type="submit"
-                    block
-                    class="mt-1"
-                    :loading="isSubmitting"
-                  >
-                    Create account
-                  </VBtn>
-                </div>
-
-                <div class="divider-label my-6">
-                  <VDivider />
-                  <span class="text-caption text-medium-emphasis text-no-wrap px-3">
-                    Or continue with
-                  </span>
-                  <VDivider />
-                </div>
-
-                <div class="social-grid mb-6">
-                  <VBtn
-                    v-for="provider in socialProviders"
-                    :key="provider.name"
-                    variant="outlined"
-                    color="secondary"
-                    block
-                    :aria-label="`Sign up with ${provider.name}`"
-                    @click="handleSocialSignup(provider.name)"
-                  >
-                    <VIcon
-                      :icon="provider.icon"
-                      size="20"
-                      aria-hidden="true"
-                    />
-                    <VTooltip
-                      activator="parent"
-                      location="top"
+                  <div class="d-flex flex-column gap-3 mt-1">
+                    <VBtn
+                      color="primary"
+                      type="submit"
+                      block
+                      :loading="variantStates['signup-01'].isSubmitting"
                     >
-                      Sign up with {{ provider.name }}
-                    </VTooltip>
-                  </VBtn>
+                      Create account
+                    </VBtn>
+                    <VBtn
+                      variant="outlined"
+                      color="secondary"
+                      block
+                      prepend-icon="ri-google-fill"
+                      @click="handleSocialSignup('Google')"
+                    >
+                      Sign up with Google
+                    </VBtn>
+                  </div>
                 </div>
 
-                <p class="text-body-2 text-medium-emphasis text-center mb-0">
+                <p class="text-body-2 text-medium-emphasis text-center mt-5 mb-0">
                   Already have an account?
                   <VBtn
                     :to="{ name: 'page-template-login' }"
@@ -844,6 +303,207 @@ const socialProviders = [
                   </VBtn>
                 </p>
               </VForm>
+            </VCard>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signup 02: Full-Height Two-Column Split with Cover Image -->
+      <section
+        id="signup-02"
+        class="signup-variant-section"
+        aria-labelledby="signup-02-title"
+      >
+        <div class="mb-4">
+          <h2
+            id="signup-02-title"
+            class="text-h5 font-weight-semibold text-high-emphasis mb-1"
+          >
+            Two-column split
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            Full-height split layout with brand header, borderless registration form, GitHub option, and cover image.
+          </p>
+        </div>
+
+        <div class="signup-stage signup-stage--flush bg-surface border overflow-hidden">
+          <VRow
+            no-gutters
+            class="w-100 h-100"
+          >
+            <VCol
+              cols="12"
+              md="6"
+              class="pa-6 pa-sm-8 pa-md-10 d-flex flex-column"
+            >
+              <div class="d-flex align-center gap-2 mb-8">
+                <VAvatar
+                  color="primary"
+                  rounded="lg"
+                  size="28"
+                  aria-hidden="true"
+                >
+                  <VIcon
+                    icon="ri-layout-4-line"
+                    size="16"
+                  />
+                </VAvatar>
+                <span class="text-body-1 font-weight-semibold text-high-emphasis">Materio Inc.</span>
+              </div>
+
+              <div class="signup-shell-xs mx-auto my-auto w-100">
+                <div class="text-center mb-6">
+                  <h3 class="text-h4 font-weight-semibold text-high-emphasis mb-1">
+                    Create your account
+                  </h3>
+                  <p class="text-body-2 text-medium-emphasis mb-0">
+                    Fill in the form below to create your account
+                  </p>
+                </div>
+
+                <VAlert
+                  v-if="variantStates['signup-02'].authError"
+                  type="error"
+                  variant="tonal"
+                  density="comfortable"
+                  class="mb-5"
+                >
+                  {{ variantStates['signup-02'].authError }}
+                </VAlert>
+
+                <div
+                  v-if="variantStates['signup-02'].createdAccount"
+                  class="border rounded-lg pa-6 text-center"
+                >
+                  <VAvatar
+                    color="success"
+                    variant="tonal"
+                    size="44"
+                    class="mb-3"
+                    aria-hidden="true"
+                  >
+                    <VIcon
+                      icon="ri-checkbox-circle-line"
+                      size="24"
+                    />
+                  </VAvatar>
+                  <h4 class="text-h6 font-weight-medium text-high-emphasis mb-1">
+                    Account created (Demo)
+                  </h4>
+                  <p class="text-body-2 text-medium-emphasis mb-5">
+                    Registered
+                    <strong
+                      v-if="variantStates['signup-02'].createdAccount.name"
+                      class="text-high-emphasis"
+                    >{{ variantStates['signup-02'].createdAccount.name }}</strong>
+                    <span v-if="variantStates['signup-02'].createdAccount.name"> (</span><strong class="text-high-emphasis">{{ variantStates['signup-02'].createdAccount.email }}</strong><span v-if="variantStates['signup-02'].createdAccount.name">)</span>.
+                  </p>
+                  <VBtn
+                    variant="outlined"
+                    block
+                    @click="resetDemo('signup-02')"
+                  >
+                    Create another account
+                  </VBtn>
+                </div>
+
+                <VForm
+                  v-else
+                  :ref="el => setFormRef('signup-02', el)"
+                  :validate-on="variantStates['signup-02'].submitted ? 'input' : 'submit'"
+                  @submit.prevent="submitSignup('signup-02')"
+                >
+                  <div class="d-flex flex-column gap-4">
+                    <VTextField
+                      v-model="variantStates['signup-02'].fullName"
+                      label="Full name"
+                      type="text"
+                      placeholder="John Doe"
+                      autocomplete="name"
+                      :rules="[requiredRule, nameRule]"
+                    />
+
+                    <VTextField
+                      v-model="variantStates['signup-02'].email"
+                      label="Email"
+                      type="email"
+                      placeholder="m@example.com"
+                      autocomplete="email"
+                      hint="We'll use this to contact you. We will not share your email."
+                      persistent-hint
+                      :rules="[requiredRule, emailRule]"
+                    />
+
+                    <VTextField
+                      v-model="variantStates['signup-02'].password"
+                      label="Password"
+                      placeholder="Create a password"
+                      autocomplete="new-password"
+                      hint="Must be at least 8 characters long."
+                      persistent-hint
+                      :type="variantStates['signup-02'].showPassword ? 'text' : 'password'"
+                      :append-inner-icon="variantStates['signup-02'].showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                      :rules="[requiredRule, passwordRule]"
+                      @click:append-inner="variantStates['signup-02'].showPassword = !variantStates['signup-02'].showPassword"
+                    />
+
+                    <VTextField
+                      v-model="variantStates['signup-02'].confirmPassword"
+                      label="Confirm password"
+                      placeholder="Confirm your password"
+                      autocomplete="new-password"
+                      hint="Please confirm your password."
+                      persistent-hint
+                      :type="variantStates['signup-02'].showConfirmPassword ? 'text' : 'password'"
+                      :append-inner-icon="variantStates['signup-02'].showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                      :rules="[requiredRule, confirmPasswordRule('signup-02')]"
+                      @click:append-inner="variantStates['signup-02'].showConfirmPassword = !variantStates['signup-02'].showConfirmPassword"
+                    />
+
+                    <VBtn
+                      color="primary"
+                      type="submit"
+                      block
+                      class="mt-1"
+                      :loading="variantStates['signup-02'].isSubmitting"
+                    >
+                      Create account
+                    </VBtn>
+                  </div>
+
+                  <div class="divider-label my-6">
+                    <VDivider />
+                    <span class="text-caption text-medium-emphasis text-no-wrap px-3">
+                      Or continue with
+                    </span>
+                    <VDivider />
+                  </div>
+
+                  <VBtn
+                    variant="outlined"
+                    color="secondary"
+                    block
+                    prepend-icon="ri-github-fill"
+                    class="mb-5"
+                    @click="handleSocialSignup('GitHub')"
+                  >
+                    Sign up with GitHub
+                  </VBtn>
+
+                  <p class="text-body-2 text-medium-emphasis text-center mb-0">
+                    Already have an account?
+                    <VBtn
+                      :to="{ name: 'page-template-login' }"
+                      variant="text"
+                      size="small"
+                      color="primary"
+                      class="px-1 signin-btn"
+                    >
+                      Sign in
+                    </VBtn>
+                  </p>
+                </VForm>
+              </div>
             </VCol>
 
             <VCol
@@ -859,174 +519,586 @@ const socialProviders = [
               />
             </VCol>
           </VRow>
-        </VCard>
+        </div>
+      </section>
 
-        <p class="text-caption text-medium-emphasis text-center mt-5 mb-0">
-          By clicking continue, you agree to our
-          <a
-            href="#terms"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
-          >Terms of Service</a>
-          and
-          <a
-            href="#privacy"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
-          >Privacy Policy</a>.
-        </p>
-      </div>
-    </div>
-
-    <!-- Signup 05: Minimal Email-Only / Passwordless -->
-    <div
-      v-else
-      class="signup-stage bg-surface border pa-6 pa-sm-8 pa-md-12"
-    >
-      <div class="signup-shell-xs mx-auto w-100">
-        <div class="d-flex flex-column align-center text-center mb-6">
-          <VAvatar
-            color="primary"
-            variant="tonal"
-            rounded="lg"
-            size="40"
-            class="mb-3"
-            aria-hidden="true"
+      <!-- Signup 03: Muted Background + Brand + Centered Card -->
+      <section
+        id="signup-03"
+        class="signup-variant-section"
+        aria-labelledby="signup-03-title"
+      >
+        <div class="mb-4">
+          <h2
+            id="signup-03-title"
+            class="text-h5 font-weight-semibold text-high-emphasis mb-1"
           >
-            <VIcon
-              icon="ri-layout-4-line"
-              size="22"
-            />
-          </VAvatar>
-          <h2 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
-            Welcome to Materio Inc.
+            Muted card
           </h2>
           <p class="text-body-2 text-medium-emphasis mb-0">
-            Already have an account?
-            <VBtn
-              :to="{ name: 'page-template-login' }"
-              variant="text"
-              size="small"
-              color="primary"
-              class="px-1 signin-btn"
-            >
-              Sign in
-            </VBtn>
+            Muted stage with centered brand mark, side-by-side password inputs, and legal caption.
           </p>
         </div>
 
-        <VAlert
-          v-if="authError"
-          type="error"
-          variant="tonal"
-          density="comfortable"
-          class="mb-5"
-        >
-          {{ authError }}
-        </VAlert>
+        <div class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12">
+          <div class="signup-shell-sm mx-auto">
+            <div class="d-flex align-center justify-center gap-2 mb-6">
+              <VAvatar
+                color="primary"
+                rounded="lg"
+                size="28"
+                aria-hidden="true"
+              >
+                <VIcon
+                  icon="ri-layout-4-line"
+                  size="16"
+                />
+              </VAvatar>
+              <span class="text-body-1 font-weight-semibold text-high-emphasis">Materio Inc.</span>
+            </div>
 
-        <div
-          v-if="createdAccount"
-          class="border rounded-lg pa-6 text-center"
-        >
-          <VAvatar
-            color="success"
-            variant="tonal"
-            size="44"
-            class="mb-3"
-            aria-hidden="true"
+            <VCard
+              variant="outlined"
+              :elevation="0"
+              class="signup-card bg-surface pa-6 pa-sm-8"
+            >
+              <div class="text-center mb-6">
+                <h3 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
+                  Create your account
+                </h3>
+                <p class="text-body-2 text-medium-emphasis mb-0">
+                  Enter your email below to create your account
+                </p>
+              </div>
+
+              <VAlert
+                v-if="variantStates['signup-03'].authError"
+                type="error"
+                variant="tonal"
+                density="comfortable"
+                class="mb-5"
+              >
+                {{ variantStates['signup-03'].authError }}
+              </VAlert>
+
+              <div
+                v-if="variantStates['signup-03'].createdAccount"
+                class="border rounded-lg pa-6 text-center"
+              >
+                <VAvatar
+                  color="success"
+                  variant="tonal"
+                  size="44"
+                  class="mb-3"
+                  aria-hidden="true"
+                >
+                  <VIcon
+                    icon="ri-checkbox-circle-line"
+                    size="24"
+                  />
+                </VAvatar>
+                <h4 class="text-h6 font-weight-medium text-high-emphasis mb-1">
+                  Account created (Demo)
+                </h4>
+                <p class="text-body-2 text-medium-emphasis mb-5">
+                  Registered
+                  <strong
+                    v-if="variantStates['signup-03'].createdAccount.name"
+                    class="text-high-emphasis"
+                  >{{ variantStates['signup-03'].createdAccount.name }}</strong>
+                  <span v-if="variantStates['signup-03'].createdAccount.name"> (</span><strong class="text-high-emphasis">{{ variantStates['signup-03'].createdAccount.email }}</strong><span v-if="variantStates['signup-03'].createdAccount.name">)</span>.
+                </p>
+                <VBtn
+                  variant="outlined"
+                  block
+                  @click="resetDemo('signup-03')"
+                >
+                  Create another account
+                </VBtn>
+              </div>
+
+              <VForm
+                v-else
+                :ref="el => setFormRef('signup-03', el)"
+                :validate-on="variantStates['signup-03'].submitted ? 'input' : 'submit'"
+                @submit.prevent="submitSignup('signup-03')"
+              >
+                <div class="d-flex flex-column gap-4">
+                  <VTextField
+                    v-model="variantStates['signup-03'].fullName"
+                    label="Full name"
+                    type="text"
+                    placeholder="John Doe"
+                    autocomplete="name"
+                    :rules="[requiredRule, nameRule]"
+                  />
+
+                  <VTextField
+                    v-model="variantStates['signup-03'].email"
+                    label="Email"
+                    type="email"
+                    placeholder="m@example.com"
+                    autocomplete="email"
+                    :rules="[requiredRule, emailRule]"
+                  />
+
+                  <div>
+                    <div class="password-grid">
+                      <VTextField
+                        v-model="variantStates['signup-03'].password"
+                        label="Password"
+                        placeholder="Password"
+                        autocomplete="new-password"
+                        :type="variantStates['signup-03'].showPassword ? 'text' : 'password'"
+                        :append-inner-icon="variantStates['signup-03'].showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                        :rules="[requiredRule, passwordRule]"
+                        @click:append-inner="variantStates['signup-03'].showPassword = !variantStates['signup-03'].showPassword"
+                      />
+
+                      <VTextField
+                        v-model="variantStates['signup-03'].confirmPassword"
+                        label="Confirm password"
+                        placeholder="Confirm"
+                        autocomplete="new-password"
+                        :type="variantStates['signup-03'].showConfirmPassword ? 'text' : 'password'"
+                        :append-inner-icon="variantStates['signup-03'].showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                        :rules="[requiredRule, confirmPasswordRule('signup-03')]"
+                        @click:append-inner="variantStates['signup-03'].showConfirmPassword = !variantStates['signup-03'].showConfirmPassword"
+                      />
+                    </div>
+                    <p class="text-caption text-medium-emphasis mt-1 mb-0">
+                      Must be at least 8 characters long.
+                    </p>
+                  </div>
+
+                  <VBtn
+                    color="primary"
+                    type="submit"
+                    block
+                    class="mt-1"
+                    :loading="variantStates['signup-03'].isSubmitting"
+                  >
+                    Create account
+                  </VBtn>
+                </div>
+
+                <p class="text-body-2 text-medium-emphasis text-center mt-5 mb-0">
+                  Already have an account?
+                  <VBtn
+                    :to="{ name: 'page-template-login' }"
+                    variant="text"
+                    size="small"
+                    color="primary"
+                    class="px-1 signin-btn"
+                  >
+                    Sign in
+                  </VBtn>
+                </p>
+              </VForm>
+            </VCard>
+
+            <p class="text-caption text-medium-emphasis text-center mt-5 mb-0">
+              By clicking continue, you agree to our
+              <a
+                href="#terms"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
+              >Terms of Service</a>
+              and
+              <a
+                href="#privacy"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
+              >Privacy Policy</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signup 04: Centered Split Card with Form & Cover Image -->
+      <section
+        id="signup-04"
+        class="signup-variant-section"
+        aria-labelledby="signup-04-title"
+      >
+        <div class="mb-4">
+          <h2
+            id="signup-04-title"
+            class="text-h5 font-weight-semibold text-high-emphasis mb-1"
           >
-            <VIcon
-              icon="ri-mail-check-line"
-              size="24"
-            />
-          </VAvatar>
-          <h3 class="text-h6 font-weight-medium text-high-emphasis mb-1">
-            Check your inbox (Demo)
-          </h3>
-          <p class="text-body-2 text-medium-emphasis mb-5">
-            Simulated verification link sent to <strong class="text-high-emphasis">{{ createdAccount.email }}</strong>.
+            Split card with image
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            Centered 860px bordered split card combining email, paired passwords, and 3-column social icons with a cover image.
           </p>
-          <VBtn
-            variant="outlined"
-            block
-            @click="resetDemo"
-          >
-            Use another email
-          </VBtn>
         </div>
 
-        <VForm
-          v-else
-          ref="formRef"
-          :validate-on="submitted ? 'input' : 'submit'"
-          @submit.prevent="submitSignup"
-        >
-          <div class="d-flex flex-column gap-5">
-            <VTextField
-              v-model="email"
-              label="Email"
-              type="email"
-              placeholder="m@example.com"
-              autocomplete="email"
-              :rules="[requiredRule, emailRule]"
-            />
-
-            <VBtn
-              color="primary"
-              type="submit"
-              block
-              :loading="isSubmitting"
-            >
-              Create account
-            </VBtn>
-          </div>
-
-          <div class="divider-label my-6">
-            <VDivider />
-            <span class="text-caption text-medium-emphasis text-no-wrap px-3">
-              Or
-            </span>
-            <VDivider />
-          </div>
-
-          <div class="social-grid-2 mb-6">
-            <VBtn
+        <div class="signup-stage bg-background border pa-4 pa-sm-8 pa-md-12">
+          <div class="signup-shell mx-auto">
+            <VCard
               variant="outlined"
-              color="secondary"
-              block
-              prepend-icon="ri-apple-fill"
-              @click="handleSocialSignup('Apple')"
+              :elevation="0"
+              class="signup-card bg-surface overflow-hidden"
             >
-              Apple
-            </VBtn>
-            <VBtn
-              variant="outlined"
-              color="secondary"
-              block
-              prepend-icon="ri-google-fill"
-              @click="handleSocialSignup('Google')"
-            >
-              Google
-            </VBtn>
-          </div>
-        </VForm>
+              <VRow no-gutters>
+                <VCol
+                  cols="12"
+                  md="6"
+                  class="pa-6 pa-sm-8 pa-md-10 d-flex flex-column justify-center"
+                >
+                  <div class="text-center mb-6">
+                    <h3 class="text-h4 font-weight-semibold text-high-emphasis mb-1">
+                      Create your account
+                    </h3>
+                    <p class="text-body-2 text-medium-emphasis mb-0">
+                      Enter your email below to create your account
+                    </p>
+                  </div>
 
-        <p class="text-caption text-medium-emphasis text-center mb-0">
-          By clicking continue, you agree to our
-          <a
-            href="#terms"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
-          >Terms of Service</a>
-          and
-          <a
-            href="#privacy"
-            class="legal-link text-medium-emphasis"
-            @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
-          >Privacy Policy</a>.
-        </p>
-      </div>
+                  <VAlert
+                    v-if="variantStates['signup-04'].authError"
+                    type="error"
+                    variant="tonal"
+                    density="comfortable"
+                    class="mb-5"
+                  >
+                    {{ variantStates['signup-04'].authError }}
+                  </VAlert>
+
+                  <div
+                    v-if="variantStates['signup-04'].createdAccount"
+                    class="border rounded-lg pa-6 text-center"
+                  >
+                    <VAvatar
+                      color="success"
+                      variant="tonal"
+                      size="48"
+                      class="mb-3"
+                      aria-hidden="true"
+                    >
+                      <VIcon
+                        icon="ri-checkbox-circle-line"
+                        size="26"
+                      />
+                    </VAvatar>
+                    <h4 class="text-h5 font-weight-medium text-high-emphasis mb-1">
+                      Account created (Demo)
+                    </h4>
+                    <p class="text-body-2 text-medium-emphasis mb-5">
+                      Registered locally as <strong class="text-high-emphasis">{{ variantStates['signup-04'].createdAccount.email }}</strong>.
+                    </p>
+                    <VBtn
+                      variant="outlined"
+                      block
+                      @click="resetDemo('signup-04')"
+                    >
+                      Create another account
+                    </VBtn>
+                  </div>
+
+                  <VForm
+                    v-else
+                    :ref="el => setFormRef('signup-04', el)"
+                    :validate-on="variantStates['signup-04'].submitted ? 'input' : 'submit'"
+                    @submit.prevent="submitSignup('signup-04')"
+                  >
+                    <div class="d-flex flex-column gap-4">
+                      <VTextField
+                        v-model="variantStates['signup-04'].email"
+                        label="Email"
+                        type="email"
+                        placeholder="m@example.com"
+                        autocomplete="email"
+                        hint="We'll use this to contact you. We will not share your email."
+                        persistent-hint
+                        :rules="[requiredRule, emailRule]"
+                      />
+
+                      <div>
+                        <div class="password-grid">
+                          <VTextField
+                            v-model="variantStates['signup-04'].password"
+                            label="Password"
+                            placeholder="Password"
+                            autocomplete="new-password"
+                            :type="variantStates['signup-04'].showPassword ? 'text' : 'password'"
+                            :append-inner-icon="variantStates['signup-04'].showPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                            :rules="[requiredRule, passwordRule]"
+                            @click:append-inner="variantStates['signup-04'].showPassword = !variantStates['signup-04'].showPassword"
+                          />
+
+                          <VTextField
+                            v-model="variantStates['signup-04'].confirmPassword"
+                            label="Confirm password"
+                            placeholder="Confirm"
+                            autocomplete="new-password"
+                            :type="variantStates['signup-04'].showConfirmPassword ? 'text' : 'password'"
+                            :append-inner-icon="variantStates['signup-04'].showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'"
+                            :rules="[requiredRule, confirmPasswordRule('signup-04')]"
+                            @click:append-inner="variantStates['signup-04'].showConfirmPassword = !variantStates['signup-04'].showConfirmPassword"
+                          />
+                        </div>
+                        <p class="text-caption text-medium-emphasis mt-1 mb-0">
+                          Must be at least 8 characters long.
+                        </p>
+                      </div>
+
+                      <VBtn
+                        color="primary"
+                        type="submit"
+                        block
+                        class="mt-1"
+                        :loading="variantStates['signup-04'].isSubmitting"
+                      >
+                        Create account
+                      </VBtn>
+                    </div>
+
+                    <div class="divider-label my-6">
+                      <VDivider />
+                      <span class="text-caption text-medium-emphasis text-no-wrap px-3">
+                        Or continue with
+                      </span>
+                      <VDivider />
+                    </div>
+
+                    <div class="social-grid mb-6">
+                      <VBtn
+                        v-for="provider in socialProviders"
+                        :key="provider.name"
+                        variant="outlined"
+                        color="secondary"
+                        block
+                        :aria-label="`Sign up with ${provider.name}`"
+                        @click="handleSocialSignup(provider.name)"
+                      >
+                        <VIcon
+                          :icon="provider.icon"
+                          size="20"
+                          aria-hidden="true"
+                        />
+                        <VTooltip
+                          activator="parent"
+                          location="top"
+                        >
+                          Sign up with {{ provider.name }}
+                        </VTooltip>
+                      </VBtn>
+                    </div>
+
+                    <p class="text-body-2 text-medium-emphasis text-center mb-0">
+                      Already have an account?
+                      <VBtn
+                        :to="{ name: 'page-template-login' }"
+                        variant="text"
+                        size="small"
+                        color="primary"
+                        class="px-1 signin-btn"
+                      >
+                        Sign in
+                      </VBtn>
+                    </p>
+                  </VForm>
+                </VCol>
+
+                <VCol
+                  cols="12"
+                  md="6"
+                  class="d-none d-md-flex signup-media-col position-relative"
+                >
+                  <VImg
+                    src="/images/news/editorial.png"
+                    alt="Team collaborating around a planning board in a bright workspace"
+                    cover
+                    class="signup-cover-img h-100 w-100"
+                  />
+                </VCol>
+              </VRow>
+            </VCard>
+
+            <p class="text-caption text-medium-emphasis text-center mt-5 mb-0">
+              By clicking continue, you agree to our
+              <a
+                href="#terms"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
+              >Terms of Service</a>
+              and
+              <a
+                href="#privacy"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
+              >Privacy Policy</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signup 05: Minimal Email-Only / Passwordless -->
+      <section
+        id="signup-05"
+        class="signup-variant-section"
+        aria-labelledby="signup-05-title"
+      >
+        <div class="mb-4">
+          <h2
+            id="signup-05-title"
+            class="text-h5 font-weight-semibold text-high-emphasis mb-1"
+          >
+            Minimal email-only
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            Passwordless registration surface with single email input and Apple or Google fallback buttons.
+          </p>
+        </div>
+
+        <div class="signup-stage bg-surface border pa-6 pa-sm-8 pa-md-12">
+          <div class="signup-shell-xs mx-auto w-100">
+            <div class="d-flex flex-column align-center text-center mb-6">
+              <VAvatar
+                color="primary"
+                variant="tonal"
+                rounded="lg"
+                size="40"
+                class="mb-3"
+                aria-hidden="true"
+              >
+                <VIcon
+                  icon="ri-layout-4-line"
+                  size="22"
+                />
+              </VAvatar>
+              <h3 class="text-h5 font-weight-semibold text-high-emphasis mb-1">
+                Welcome to Materio Inc.
+              </h3>
+              <p class="text-body-2 text-medium-emphasis mb-0">
+                Already have an account?
+                <VBtn
+                  :to="{ name: 'page-template-login' }"
+                  variant="text"
+                  size="small"
+                  color="primary"
+                  class="px-1 signin-btn"
+                >
+                  Sign in
+                </VBtn>
+              </p>
+            </div>
+
+            <VAlert
+              v-if="variantStates['signup-05'].authError"
+              type="error"
+              variant="tonal"
+              density="comfortable"
+              class="mb-5"
+            >
+              {{ variantStates['signup-05'].authError }}
+            </VAlert>
+
+            <div
+              v-if="variantStates['signup-05'].createdAccount"
+              class="border rounded-lg pa-6 text-center"
+            >
+              <VAvatar
+                color="success"
+                variant="tonal"
+                size="44"
+                class="mb-3"
+                aria-hidden="true"
+              >
+                <VIcon
+                  icon="ri-mail-check-line"
+                  size="24"
+                />
+              </VAvatar>
+              <h4 class="text-h6 font-weight-medium text-high-emphasis mb-1">
+                Check your inbox (Demo)
+              </h4>
+              <p class="text-body-2 text-medium-emphasis mb-5">
+                Simulated verification link sent to <strong class="text-high-emphasis">{{ variantStates['signup-05'].createdAccount.email }}</strong>.
+              </p>
+              <VBtn
+                variant="outlined"
+                block
+                @click="resetDemo('signup-05')"
+              >
+                Use another email
+              </VBtn>
+            </div>
+
+            <VForm
+              v-else
+              :ref="el => setFormRef('signup-05', el)"
+              :validate-on="variantStates['signup-05'].submitted ? 'input' : 'submit'"
+              @submit.prevent="submitSignup('signup-05')"
+            >
+              <div class="d-flex flex-column gap-5">
+                <VTextField
+                  v-model="variantStates['signup-05'].email"
+                  label="Email"
+                  type="email"
+                  placeholder="m@example.com"
+                  autocomplete="email"
+                  :rules="[requiredRule, emailRule]"
+                />
+
+                <VBtn
+                  color="primary"
+                  type="submit"
+                  block
+                  :loading="variantStates['signup-05'].isSubmitting"
+                >
+                  Create account
+                </VBtn>
+              </div>
+
+              <div class="divider-label my-6">
+                <VDivider />
+                <span class="text-caption text-medium-emphasis text-no-wrap px-3">
+                  Or
+                </span>
+                <VDivider />
+              </div>
+
+              <div class="social-grid-2 mb-6">
+                <VBtn
+                  variant="outlined"
+                  color="secondary"
+                  block
+                  prepend-icon="ri-apple-fill"
+                  @click="handleSocialSignup('Apple')"
+                >
+                  Apple
+                </VBtn>
+                <VBtn
+                  variant="outlined"
+                  color="secondary"
+                  block
+                  prepend-icon="ri-google-fill"
+                  @click="handleSocialSignup('Google')"
+                >
+                  Google
+                </VBtn>
+              </div>
+            </VForm>
+
+            <p class="text-caption text-medium-emphasis text-center mb-0">
+              By clicking continue, you agree to our
+              <a
+                href="#terms"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Terms of Service link is a local demo placeholder.', 'info')"
+              >Terms of Service</a>
+              and
+              <a
+                href="#privacy"
+                class="legal-link text-medium-emphasis"
+                @click.prevent="showFeedback('Privacy Policy link is a local demo placeholder.', 'info')"
+              >Privacy Policy</a>.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
 
     <VSnackbar
@@ -1049,6 +1121,10 @@ const socialProviders = [
 </template>
 
 <style scoped>
+.signup-variant-section {
+  scroll-margin-block-start: 88px;
+}
+
 .signup-stage {
   min-block-size: 620px;
   border-radius: 16px;

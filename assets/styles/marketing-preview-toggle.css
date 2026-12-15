@@ -27,11 +27,22 @@
 }
 
 .preview-mode-toggle :deep(.v-btn--active) {
-  background: rgba(var(--v-theme-on-surface), 0.08) !important;
+  background: rgba(var(--toggle-accent, var(--v-theme-on-surface)), var(--toggle-active-opacity, 0.08)) !important;
   color: rgba(var(--v-theme-on-surface), 0.9) !important;
 }
 
 .preview-mode-toggle :deep(.v-btn--active .v-btn__overlay) { opacity: 0 !important; }
+
+.preview-mode-toggle[data-content='icon-text'] :deep(.v-btn) {
+  flex: 0 0 auto;
+  inline-size: auto !important;
+  padding-inline: 12px;
+}
+
+.preview-mode-toggle[data-content] :deep(.v-btn:focus-visible) {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: -2px;
+}
 
 @media (hover: hover) {
   .preview-mode-toggle :deep(.v-btn:not(.v-btn--active):hover) {

@@ -47,6 +47,24 @@
         ],
         "createdAt": "2026-12-02T06:58:45.561Z",
         "reason": "Agent review: existing HEAD styles encode error, warning, and info severity on DS audit findings using semantic theme tokens; status accents are functional, not decorative, and unchanged by the font fix."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "pages/landing.vue"
+        ],
+        "createdAt": "2026-12-15T06:49:42.003Z",
+        "reason": "Agent: existing Design System Inspector demo uses semantic success and info borders to reinforce the labeled rule evaluation state."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": [
+          "components/ui/CodeHighlight.vue"
+        ],
+        "createdAt": "2026-12-15T07:32:15.506Z",
+        "reason": "Agent: Geist Mono is the verified typeface of the shadcn Code Block reference the user asked Materio to match."
       }
     ]
   }

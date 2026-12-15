@@ -82,7 +82,7 @@ let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 const headerLinks = [
   { label: 'Overview', to: '/landing', current: true },
-  { label: 'Design System', to: '/design-system/typography', current: false },
+  { label: 'Design System', to: '/design-system', current: false },
   { label: 'UI Kit', to: '/showcase', current: false },
   { label: 'Create', to: '/create', current: false },
 ]

@@ -43,8 +43,8 @@ const switchOptions = computed<KitSwitchOption[]>(() => [
   {
     id: 'design-system',
     label: 'Design System',
-    subtitle: 'Foundation, Components & Blocks',
-    to: '/design-system/typography',
+    subtitle: 'Getting started, foundations, and components',
+    to: '/design-system',
     icon: 'ri-palette-line',
     isActive: isDesignSystemRoute.value,
   },

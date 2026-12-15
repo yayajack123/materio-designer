@@ -35,7 +35,9 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
-const exampleTab = ref('preview')
+const codeExpanded = ref(false)
+const codeId = useId()
+const hasCodeDisclosure = computed(() => props.usage.trimEnd().split(/\r?\n/).length > 3)
 const resolvedContract = computed(() => props.contract ?? findComponentContract(props.componentName))
 
 const sections = computed(() => [
@@ -59,16 +61,12 @@ const sections = computed(() => [
       </div>
     </template>
 
-    <DocSection id="preview" title="Preview" description="Try the component or view its usage example.">
+    <DocSection id="preview" title="Preview">
       <div class="border rounded-lg">
-        <VTabs v-model="exampleTab" class="v-tabs-bordered px-4" aria-label="Component example">
-          <VTab id="doc-example-preview-tab" value="preview" aria-controls="doc-example-preview-panel">Preview</VTab>
-          <VTab id="doc-example-code-tab" value="code" aria-controls="doc-example-code-panel">Code</VTab>
-        </VTabs>
-        <div id="doc-example-preview-panel" v-show="exampleTab === 'preview'" role="tabpanel" aria-labelledby="doc-example-preview-tab" class="pa-6 pa-md-10">
+        <div class="pa-10">
           <template v-if="$slots['preview-controls']">
             <div
-              class="doc-preview-stage bg-background border rounded pa-6"
+              class="doc-preview-stage"
               :class="previewStageLayout === 'block' ? 'doc-preview-stage--block' : 'd-flex align-center justify-center'"
             >
               <slot name="preview" />
@@ -95,9 +93,30 @@ const sections = computed(() => [
           </template>
           <slot v-else name="preview" />
         </div>
-        <div id="doc-example-code-panel" v-show="exampleTab === 'code'" role="tabpanel" aria-labelledby="doc-example-code-tab" class="pa-6">
-          <p class="text-body-2 text-medium-emphasis mb-4">Template example. Declare the referenced state and handlers in the parent page.</p>
-          <CodeHighlight :code="usage" language="vue" />
+        <div class="doc-example-code border-t" :class="{ 'doc-example-code--expanded': codeExpanded }">
+          <VBtn
+            v-if="hasCodeDisclosure"
+            class="doc-code-toggle"
+            size="small"
+            color="surface"
+            variant="flat"
+            border
+            rounded="pill"
+            :icon="codeExpanded ? 'ri-arrow-up-s-line' : undefined"
+            :aria-label="codeExpanded ? 'Hide code' : 'View code'"
+            :title="codeExpanded ? 'Hide code' : undefined"
+            :aria-controls="codeId"
+            :aria-expanded="codeExpanded"
+            @click="codeExpanded = !codeExpanded"
+          >
+            <template v-if="!codeExpanded" #default>View code</template>
+          </VBtn>
+          <CodeHighlight
+            :id="codeId"
+            :code="usage"
+            language="vue"
+            :display-mode="!hasCodeDisclosure ? 'inline' : codeExpanded ? 'expanded' : 'collapsed'"
+          />
         </div>
       </div>
     </DocSection>
@@ -201,9 +220,40 @@ const sections = computed(() => [
 </template>
 
 <style scoped>
-.doc-preview-stage { min-block-size: 160px; }
+.doc-preview-stage { min-block-size: 208px; }
 .doc-preview-stage--block { min-block-size: 0; }
 .doc-preview-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: center; }
+.doc-example-code {
+  position: relative;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  overflow: hidden;
+}
+.doc-code-toggle {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(50% - 8px);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+  block-size: 32px;
+  padding-inline: 12px;
+  translate: 0 -50%;
+  text-transform: none;
+}
+.doc-example-code--expanded .doc-code-toggle {
+  inset-block-start: 12px;
+  inset-inline: auto 52px;
+  inline-size: 28px;
+  block-size: 28px;
+  min-inline-size: 28px;
+  padding: 0;
+  translate: none;
+}
+.doc-code-toggle:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
 .doc-api-table :deep(table) { min-width: 600px; }
 .doc-api-table :deep(.v-table__wrapper > table > thead > tr > th),
 .doc-api-table :deep(.v-table__wrapper > table > tbody > tr > th),

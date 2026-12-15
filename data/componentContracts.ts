@@ -137,6 +137,28 @@ export const componentContracts: ComponentContract[] = [
     goldenReference: 'pages/page-template/form.vue, pages/page-template/detail-page.vue',
   },
   {
+    id: 'button-group',
+    componentName: 'VBtnGroup',
+    importPath: 'Vuetify auto-import (VBtnGroup, VBtn)',
+    intent: 'Group related, independently actionable buttons.',
+    anatomy: ['VBtnGroup with a group label > VBtn actions'],
+    allowedVariants: ['Shared variant, density, rounded, and optional divided separators'],
+    whenToUse: ['Compact sets of actions such as alignment controls or Undo and Redo.'],
+    whenNotToUse: ['Use VBtnToggle for a set with a persistent selection.'],
+    goldenReference: 'components/marketing/MarketingElementProperties.vue',
+  },
+  {
+    id: 'button-toggle',
+    componentName: 'VBtnToggle',
+    importPath: 'Vuetify auto-import (VBtnToggle, VBtn)',
+    intent: 'Bind the active selection in a group of buttons.',
+    anatomy: ['VBtnToggle (v-model) > VBtn options with explicit values and aria-pressed'],
+    allowedVariants: ['Single, mandatory, and multiple selection'],
+    whenToUse: ['View selectors and independent formatting options.'],
+    whenNotToUse: ['Use VBtnGroup when every button triggers an independent action.'],
+    goldenReference: 'components/ui/UiTableView.vue',
+  },
+  {
     id: 'card',
     componentName: 'VCard',
     importPath: 'Vuetify auto-import (VCard, VCardItem, VCardTitle, VCardText, VCardActions)',
@@ -380,6 +402,26 @@ export const componentContracts: ComponentContract[] = [
     goldenReference: 'pages/page-template/detail-page.vue, pages/page-template/crud-page/index.vue',
   },
   {
+    id: 'avatar-group',
+    componentName: 'UiAvatarGroup',
+    importPath: '@/components/ui/UiAvatarGroup.vue',
+    intent: 'Show overlapping avatars and count the people beyond the visible limit.',
+    anatomy: [
+      'Named list > visible VAvatar items + optional +N counter',
+    ],
+    allowedVariants: [
+      'max: maximum visible avatars, default 3; use 0 for count only',
+      'size: avatar diameter in pixels, default 34',
+    ],
+    whenToUse: [
+      'A compact representation of participants, teachers, or students.',
+    ],
+    whenNotToUse: [
+      'Use a full member list when every name needs to be visible.',
+    ],
+    goldenReference: 'pages/components/avatar.vue',
+  },
+  {
     id: 'accordion',
     componentName: 'VExpansionPanels / VExpansionPanel',
     importPath: 'Vuetify auto-import (VExpansionPanels, VExpansionPanel)',
@@ -566,15 +608,36 @@ export const componentContracts: ComponentContract[] = [
     goldenReference: 'pages/page-template/digital-dashboard.vue',
   },
   {
+    id: 'bubble',
+    componentName: 'UiBubble',
+    importPath: '@/components/ui/UiBubble.vue',
+    intent: 'Render a theme-aware surface for conversational content.',
+    anatomy: [
+      'UiBubble (align, variant) > default slot + optional reactions slot',
+    ],
+    allowedVariants: [
+      'align: "start" | "end"',
+      'variant: "default" | "secondary" | "muted" | "tinted" | "outline" | "ghost" | "destructive"',
+    ],
+    whenToUse: [
+      'Incoming and outgoing messages, quoted replies, and optional reactions.',
+    ],
+    whenNotToUse: [
+      'Keep sender names, timestamps, and message actions in the surrounding conversation.',
+    ],
+    goldenReference: 'pages/components/bubble.vue',
+  },
+  {
     id: 'code-highlight',
     componentName: 'CodeHighlight',
     importPath: '@/components/ui/CodeHighlight.vue',
     intent: 'Display read-only syntax-highlighted code snippets with copy feedback.',
     anatomy: [
-      'CodeHighlight (:code, :language)',
+      'CodeHighlight (:code, :language, :line-numbers)',
     ],
     allowedVariants: [
       'language: "vue" | "ts" | "bash" | "json"',
+      'lineNumbers: boolean, defaults to true',
     ],
     whenToUse: [
       'Design system documentation and developer-facing snippet previews.',

@@ -11,6 +11,15 @@ export const appNavItems = [
 
 export const kitNavItems = [
   {
+    title: 'Introduction',
+    icon: { icon: 'ri-book-open-line' },
+    children: [
+      { title: 'Intro', to: { name: 'design-system-intro' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Installation', to: { name: 'design-system-installation' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Theming', to: { name: 'design-system-theming' }, icon: { icon: 'ri-circle-line' } },
+    ],
+  },
+  {
     title: 'Foundation',
     icon: { icon: 'ri-palette-line' },
     children: [
@@ -30,7 +39,10 @@ export const kitNavItems = [
       { title: 'Autocomplete', to: { name: 'components-autocomplete' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Avatar', to: { name: 'components-avatar' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Breadcrumb', to: { name: 'components-breadcrumb' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Bubble', to: { name: 'components-bubble' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Buttons', to: { name: 'components-buttons' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Button Group', to: { name: 'components-button-group' }, icon: { icon: 'ri-circle-line' } },
+      { title: 'Button Toggle', to: { name: 'components-button-toggle' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Card', to: { name: 'components-card' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Chart', to: { name: 'components-chart' }, icon: { icon: 'ri-circle-line' } },
       { title: 'Checkbox', to: { name: 'components-checkbox' }, icon: { icon: 'ri-circle-line' } },

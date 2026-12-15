@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "inwan-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "/Users/user/Documents/Code Project/inwan-taiwan", "dev", "--port", "3001"],
+      "port": 3001
+    }
+  ]
+}

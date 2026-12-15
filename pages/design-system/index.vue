@@ -1,5 +1,5 @@
 <script setup lang="ts">
-await navigateTo({ name: 'design-system-typography' }, { replace: true })
+await navigateTo({ name: 'design-system-intro' }, { replace: true })
 </script>
 
 <template>

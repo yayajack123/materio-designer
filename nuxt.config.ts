@@ -31,6 +31,8 @@ const enableKit = shouldEnableKit(process.env)
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  // Agent worktrees live in .claude/worktrees with their own node_modules; watching them hits EMFILE.
+  ignore: ['.claude/**'],
   app: {
     head: {
       titleTemplate: '%s',
@@ -180,6 +182,7 @@ export default defineNuxtConfig({
   },
 
   vite: {
+    server: { watch: { ignored: ['**/.claude/**'] } },
     define: {
       'process.env': {},
       ...(enableDsInspector ? { __VUE_PROD_DEVTOOLS__: true } : {}),

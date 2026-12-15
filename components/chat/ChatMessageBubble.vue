@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiBubble from '@/components/ui/UiBubble.vue'
 import type { ChatImageAttachment, ChatInvoice, ChatMessage, ChatProduct } from './chatTypes'
 
 defineProps<{
@@ -39,8 +40,10 @@ function invoiceStatusColor(status: ChatInvoice['status']) {
       :class="{ 'is-outgoing': message.outgoing }"
     >
       <!-- Bubble -->
-      <div
+      <UiBubble
         v-if="message.deletedBy"
+        variant="muted"
+        :align="message.outgoing ? 'end' : 'start'"
         class="chat-bubble chat-bubble--deleted"
       >
         <VIcon
@@ -50,15 +53,13 @@ function invoiceStatusColor(status: ChatInvoice['status']) {
           aria-hidden="true"
         />
         <span class="font-italic">This message is deleted by {{ message.deletedBy }}</span>
-      </div>
+      </UiBubble>
 
-      <div
+      <UiBubble
         v-else
         class="chat-bubble"
-        :class="{
-          'chat-bubble--outgoing': message.outgoing,
-          'chat-bubble--incoming': !message.outgoing,
-        }"
+        :align="message.outgoing ? 'end' : 'start'"
+        :variant="message.outgoing ? 'default' : 'secondary'"
       >
         <!-- Quoted reply -->
         <div
@@ -226,7 +227,7 @@ function invoiceStatusColor(status: ChatInvoice['status']) {
         >
           {{ message.text }}
         </div>
-      </div>
+      </UiBubble>
 
       <!-- Hover / Focus-visible floating side actions (per Figma 15397:176362) -->
       <div
@@ -320,31 +321,20 @@ function invoiceStatusColor(status: ChatInvoice['status']) {
   flex-direction: row-reverse;
 }
 
-.chat-bubble {
-  padding: 10px 16px;
-  border-radius: 6px;
-  box-shadow: 0 2px 4px rgba(var(--v-shadow-key-umbra-color), 0.1);
-  overflow-wrap: anywhere;
-  min-width: 0;
+.chat-msg-row > .chat-bubble {
+  max-inline-size: 100%;
+  margin-inline: 0;
 }
 
-.chat-bubble--incoming {
-  background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
-  border-top-left-radius: 2px;
+.chat-bubble :deep(.ui-bubble__content) {
+  white-space: normal;
 }
 
-.chat-bubble--outgoing {
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
-  border-top-right-radius: 2px;
-}
-
-.chat-bubble--deleted {
+.chat-bubble--deleted :deep(.ui-bubble__content) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  border-radius: 6px;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   font-size: 0.875rem;
 }
