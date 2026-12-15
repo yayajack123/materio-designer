@@ -93,12 +93,14 @@ const setupCopyFailed = ref(false)
 const skills = [{
   name: tablePageSkillSource.match(/^name: (.+)$/m)?.[1] || 'table-page-builder',
   description: tablePageSkillSource.match(/^description: (.+)$/m)?.[1] || '',
+  examplePrompt: 'Use $table-page-builder in Materio Designer to plan a class roster page with search, status filters, pagination, and row actions. Reuse UiTableView and the existing design tokens. Ask me which mobile layout I want and resolve any missing product decisions before implementation.',
   components: ['UiTableView', 'VDialog', 'VSnackbar'],
   categories: ['UI/UX design', 'Page builder'],
   author: 'Juliarta Arya',
 }, {
   name: auditPageSkillSource.match(/^name: (.+)$/m)?.[1] || 'audit-page-design-system',
-  description: auditPageSkillSource.match(/^description: (.+)$/m)?.[1] || '',
+  description: 'Audit a Materio Designer page against spec/design.md. Inventory its components and tokens, trace defaults and local overrides, and report findings with source references.',
+  examplePrompt: 'Use $audit-page-design-system to audit /page-template/crud-page in Materio Designer against spec/design.md. List the components and design tokens in use, trace their defaults and local overrides, and report any mismatches with file and line references.',
   components: ['UiTableView', 'UiSectionHeader', 'Vuetify'],
   categories: ['UI/UX design', 'Design system audit'],
   author: 'Juliarta Arya',
@@ -341,8 +343,7 @@ const copyInspectorEnv = async () => {
   snackbarOpen.value = true
 }
 
-const copySpecimenPrompt = async () => {
-  const promptText = activeSpecimen.value.samplePrompt
+const copyExamplePrompt = async (promptText: string, successMessage: string) => {
   let copied = false
   try {
     if (!navigator.clipboard?.writeText)
@@ -355,9 +356,14 @@ const copySpecimenPrompt = async () => {
     catch { copied = false }
   }
   snackbarColor.value = copied ? 'primary' : 'error'
-  snackbarText.value = copied ? `Copied audit prompt for ${activeSpecimen.value.componentName}.` : 'Copy failed — clipboard unavailable.'
+  snackbarText.value = copied ? successMessage : 'Copy failed. The clipboard is unavailable.'
   snackbarOpen.value = true
 }
+
+const copySpecimenPrompt = () => copyExamplePrompt(
+  activeSpecimen.value.samplePrompt,
+  `Copied audit prompt for ${activeSpecimen.value.componentName}.`,
+)
 
 const copyEnvConfig = async () => {
   const envSnippet = `NUXT_PUBLIC_BRAND_PRIMARY="${selectedHex.value.toUpperCase()}"`
@@ -643,8 +649,10 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
                 <p id="showcase-gallery-hint" class="showcase-gallery-hint text-body-2 text-medium-emphasis px-4 pt-4 mb-0">
                   Scroll sideways to explore all components.
                 </p>
-                <div class="showcase-gallery-viewport pa-4 pa-md-6" role="region" aria-label="Component card gallery" aria-describedby="showcase-gallery-hint" tabindex="0">
-                  <LandingCardsShowcase gallery @notify="notify" />
+                <div class="showcase-gallery-frame">
+                  <div class="showcase-gallery-viewport pa-4 pa-md-6" role="region" aria-label="Component card gallery" tabindex="0">
+                    <LandingCardsShowcase gallery @notify="notify" />
+                  </div>
                 </div>
               </div>
 
@@ -727,7 +735,7 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
           <VRow>
             <VCol v-for="skill in skills" :key="skill.name" cols="12" md="6">
               <VCard variant="outlined" class="bg-surface" :elevation="0" height="100%">
-                <VCardText class="pa-6">
+                <VCardText class="d-flex flex-column h-100 pa-6">
                   <h3 class="text-h5 font-weight-medium mb-3">{{ skill.name }}</h3>
                   <p class="skill-description text-body-1 text-medium-emphasis mb-6">{{ skill.description }}</p>
                   <div class="mb-5">
@@ -742,7 +750,19 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
                       <VChip v-for="category in skill.categories" :key="category" color="secondary" variant="tonal" size="small">{{ category }}</VChip>
                     </div>
                   </div>
-                  <p class="text-body-2 text-medium-emphasis mb-0">Author: <span class="text-high-emphasis">{{ skill.author }}</span></p>
+                  <div class="d-flex flex-wrap align-center justify-space-between gap-3 mt-auto">
+                    <p class="text-body-2 text-medium-emphasis mb-0">Author: <span class="text-high-emphasis">{{ skill.author }}</span></p>
+                    <VBtn
+                      size="small"
+                      variant="outlined"
+                      color="primary"
+                      prepend-icon="ri-file-copy-line"
+                      :aria-label="`Copy example prompt for ${skill.name}`"
+                      @click="copyExamplePrompt(skill.examplePrompt, `Copied example prompt for ${skill.name}.`)"
+                    >
+                      Copy example prompt
+                    </VBtn>
+                  </div>
                 </VCardText>
               </VCard>
             </VCol>
@@ -1459,6 +1479,27 @@ const catalogGroups = computed(() => filterCatalog(catalogSearch.value))
   &:focus-visible {
     outline: 2px solid rgb(var(--v-theme-primary));
     outline-offset: -2px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .showcase-gallery-frame {
+    position: relative;
+  }
+
+  .showcase-gallery-viewport {
+    max-block-size: 1000px;
+    overflow: clip;
+  }
+
+  .showcase-gallery-frame::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 56px;
+    background: linear-gradient(to bottom, transparent, rgb(var(--v-theme-background)));
+    pointer-events: none;
+    content: '';
   }
 }
 
