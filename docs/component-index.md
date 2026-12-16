@@ -24,6 +24,8 @@ Chat decision editor: [DecisionBoard](../components/chat-decision/DecisionBoard.
 
 | Komponen | Docs Route | Kapan Dipakai | Anti-Pattern Utama |
 | --- | --- | --- | --- |
+| `VerticalNavLayout` / `VerticalNav` | [`/components/sidebar`](../pages/components/sidebar.vue) | Shell navigasi vertikal dengan heading, grup, link, dan overlay mobile | Gunakan shell yang sama untuk menyediakan trigger mobile dan konten halaman. |
+| `VSkeletonLoader` | [`/components/skeleton`](../pages/components/skeleton.vue) | Placeholder yang mengikuti bentuk avatar, card, teks, form, atau tabel saat loading | Jangan gunakan skeleton untuk state kosong atau error. Untuk halaman listing, gunakan prop `loading` pada `UiTableView`. |
 | `VBtn` / `IconBtn` | `/components/buttons` | Aksi utama (`primary`), sekunder (`outlined`), icon action (`IconBtn`) | Jangan pakai raw `<button>` atau 2 primary CTA sejajar |
 | `VBtnGroup` | `/components/button-group` | Kelompok aksi independen seperti Undo dan Redo | Gunakan `VBtnToggle` bila ada pilihan aktif |
 | `VBtnToggle` | `/components/button-toggle` | Pilihan tunggal atau jamak dengan `v-model` | Hubungkan `aria-pressed` ke pilihan aktif |

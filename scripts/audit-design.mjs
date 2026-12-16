@@ -24,7 +24,9 @@ const getTargetFiles = () => {
   if (changedOnly) {
     try {
       const diff = execSync('git diff --name-only --diff-filter=ACMRTUXB HEAD', { encoding: 'utf8' })
-      return diff
+      // git diff skips untracked files, so new pages need a separate listing
+      const untracked = execSync('git ls-files --others --exclude-standard', { encoding: 'utf8' })
+      return `${diff}\n${untracked}`
         .split('\n')
         .map(line => line.trim())
         .filter(line => line.endsWith('.vue') && (line.startsWith('pages/') || line.startsWith('components/')))

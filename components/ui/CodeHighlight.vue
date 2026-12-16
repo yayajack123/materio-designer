@@ -3,7 +3,7 @@ import { useTheme } from 'vuetify'
 
 const props = withDefaults(defineProps<{
   code: string
-  language?: 'vue' | 'ts' | 'js' | 'html' | 'css' | 'json' | 'bash'
+  language?: 'vue' | 'ts' | 'js' | 'html' | 'css' | 'json' | 'bash' | 'text'
   displayMode?: 'standalone' | 'collapsed' | 'expanded' | 'inline'
   lineNumbers?: boolean
 }>(), { language: 'vue', displayMode: 'standalone', lineNumbers: true })
